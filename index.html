@@ -207,6 +207,12 @@ table.tin td{vertical-align:top}
 /* main task questions in blue (exercise and practice questions stay in the normal text colour) */
 .field.mainQ .lbl{color:var(--task)}
 .field.mainQ .lbl .muted{color:var(--muted)}
+/* a task students must complete that is NOT assessed (for example the G10 idea list): purple */
+.field.naQ{border-left:5px solid #6B3FA0;padding-left:12px}
+.field.naQ .lbl{color:#6B3FA0}
+.field.naQ .naNote{font-size:12.5px;font-weight:bold;color:#6B3FA0;background:#F3ECFA;border-radius:7px;padding:6px 10px;align-self:flex-start}
+.tin tr.exRow td{background:#F3ECFA;color:#4B2A75;font-style:italic;padding:8px 6px;font-size:13.5px}
+.shotGate{border:2px dashed #C9B6E4;border-radius:9px;padding:10px 12px;color:#4B2A75;background:#FAF6FE;font-size:13.5px}
 .counter{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .counter.ok{color:var(--ok)}
 .counter.bad{color:var(--bad,#B3261E);font-family:inherit;font-size:13px}
@@ -2634,6 +2640,7 @@ COURSE.grades["10RD"].u = {
 
 const RD = COURSE.grades["10RD"];
 const RD_AUD = RD.scenarios.map(s => s.title);
+const B4CHK = ["Every part, component or screen element is labelled", "Every measurement needed is shown, with units (mm, px or time)", "Materials, finishes, colours, fonts or technology are named wherever they are needed", "Someone else could recreate it from this alone, without asking me \"what do you mean here?\""];
 const RD_TASKS = {
   A: [
     [ T("a1ex", "Exercise · Three water bottles: a single-use plastic bottle, a repairable reusable bottle and a modular water filter. For each one, what problem does it address and who benefits? Which is the most resilient, and why? What extra information would you need before designing a better solution?", 90),
@@ -2673,8 +2680,10 @@ const RD_TASKS = {
     [ TB("b1ex", "Exercise · Make these specifications measurable: \"It should be cheap\", \"It must be easy to use\", \"It has to be strong\". Add a success criterion and a test for each.", ["Vague specification", "Measurable success criterion", "How it would be tested in Criterion D"], 3, 3),
       TB("b1t", "Task · Design specification: at least 10 points. Cover function, target audience, dimensions or platform, materials or technology, cost, durability, sustainability, accessibility, safety and appearance. At least TWO must address resilience and adaptability.", ["Area", "Specification (what the design must do)", "Measurable success criterion", "Reason from my research (A.i–A.iv)", "Test I will use in Criterion D"], 12, 10, [OPT("Function", "Target audience", "Dimensions / platform", "Materials / technology", "Cost", "Durability", "Sustainability", "Accessibility", "Safety", "Appearance", "Resilience", "Adaptability"), null, null, null, null]),
       T("b1j", "Justify your three most important specifications: why are they essential for your audience, and what evidence from Criterion A proves it?", 80) ],
-    [ TB("b2ex", "Exercise · Rapid ideation: quickly note 6 different ideas before choosing the three most different ones", ["Idea", "Type (digital, physical, system or combined)", "One resilient or adaptive feature"], 6, 6),
-      SK("b2c1", "Task · Concept 1: annotated visual (sketch, isometric view, wireframe, storyboard or system map). Annotations must explain function, not just label."),
+    [ Object.assign(TB("b2ideas", "Task · Rapid ideation: note at least 10 different ideas, then choose the three most different ones to develop as Concepts 1, 2 and 3 below", ["Idea", "Type (physical, digital, system or combined)", "One resilient or adaptive feature"], 10, 10, [null, OPT("Physical", "Digital", "System", "Combined"), null]),
+        { na: true, from: "b2ex", naNote: "Task to complete (not assessed). These ideas are your guide for your Concept 1, 2 and 3 drawings below.",
+          example: ["Example 1: a modular storage unit whose boxes clip on and off a frame", "Physical", "Adaptive: boxes can be added, moved or swapped as a child grows, so the unit never has to be replaced"] }),
+      SK("b2c1", "Task · Concept 1: annotated visual (sketch, isometric view, wireframe, storyboard or system map), based on one of the ideas in your idea list. Annotations must explain function, not just label."),
       T("b2n1", "Concept 1: how it works, key features, materials or technology, resilient and adaptive features, and how it meets your specifications. Include one advantage and one limitation.", 70),
       SK("b2c2", "Concept 2: a GENUINELY different approach (not the same idea in a new colour)"),
       T("b2n2", "Concept 2: how it works, key features, materials or technology, resilient and adaptive features, how it meets your specifications, one advantage and one limitation.", 70),
@@ -2684,12 +2693,53 @@ const RD_TASKS = {
     [ T("b3ex", "Exercise · In the model matrix the totals were Concept 1 = 88, Concept 2 = 84, Concept 3 = 80. Explain why the highest total does not automatically make the best choice, and what else a designer must consider.", 50),
       TB("b3t", "Task · Weighted decision matrix: use YOUR specifications as the rows. Weight 1–5 (importance) and score 1–5 (1 = does not meet, 3 = partly meets, 5 = fully meets).", ["Specification", "Weight (1–5)", "Concept 1 score", "Concept 2 score", "Concept 3 score"], 10, 8, [null, "num", "num", "num", "num"]),
       T("b3w", "Weighted totals (score × weight, added up), as a sentence (for example: Concept 1 scored 88, Concept 2 scored 84 and Concept 3 scored 80.)", 3),
-      TB("b3u", "Feedback from 2–3 people in your target audience on the three concepts", ["Person (role, not name)", "Preferred concept", "Reason", "Suggested change"], 3, 2),
+      CH("b3cd", "Client feedback · Show your client your three concepts. What did your client decide?", ["Picked one concept and explained why", "Picked features from each concept to combine into one final design", "Asked for a totally new design, because none of the three met their specification"]),
+      T("b3cdx", "Client feedback · Explain the client's decision: which concept they chose, or which features from which concepts they want combined, or why they asked for a new design. Link their reasons to the specification they gave you.", 60),
+      CH("b3cm", "Client feedback · How did you collect it? It must NOT be only a write-up: you need evidence that it happened.", ["Screenshots (for example survey results, an email thread or messages)", "Audio recording (interview)", "Video recording (interview)", "Link to my audio or video recording in OneDrive"]),
+      { t:"shots", id:"b3cs", label:"Client feedback · Evidence: screenshots with the date visible (survey results, the email or message thread, or the recording in OneDrive or the video call)", min:1, when:{ id:"b3cm", any:["Screenshots", "Video"] } },
+      Object.assign(T("b3cl", "Client feedback · OneDrive link to the recording. In OneDrive, set sharing to \"Anyone with the link can view\" so your teacher can open it.", 1), { fmt:"url", when:{ id:"b3cm", any:["Audio", "Video", "Link"] } }),
+      T("b3csum", "Client feedback · Summary of what your client said: their view of each concept, their decision, and what must change in the final design. For a recording, summarise what was said (give time stamps for key points).", 80),
+      TB("b3pq", "Peer feedback · Key questions: at least 5, each based on one of your specifications (not \"Do you like it?\"). Record each answer your peer gave.", ["Specification it checks", "Question I asked my peer", "My peer's answer (summarised)"], 6, 5),
+      CH("b3pm", "Peer feedback · How did your peer answer the questions?", ["Audio recording (questions asked and answered)", "Video recording", "Survey (for example Microsoft Forms)", "Email (questions and answers in the same email thread)"]),
+      { t:"shots", id:"b3ps", label:"Peer feedback · Evidence: screenshots with the date visible (the survey responses, the email thread with the questions and answers, or the recording in OneDrive or the video)", min:1, when:{ id:"b3pm", any:["Video", "Survey", "Email"] } },
+      Object.assign(T("b3pl", "Peer feedback · OneDrive link to the audio or video recording. In OneDrive, set sharing to \"Anyone with the link can view\" so your teacher can open it.", 1), { fmt:"url", when:{ id:"b3pm", any:["Audio", "Video"] } }),
+      T("b3psum", "Peer feedback · Summary of the peer feedback: what your peer's answers show about how well each concept meets your specifications. For a recording, summarise what was said.", 60),
       SK("b3ch", "Present your chosen design clearly (refined and annotated)"),
-      T("b3j", "Justify your choice (150–200 words): refer to the matrix scores, your research and the user feedback. Explain why each alternative was NOT selected, and which strengths you will borrow from them.", 150) ],
+      T("b3j", "General summary (150–200 words): based on your client feedback and your peer feedback, which design is chosen and why? Link every reason to the feedback above (and your matrix scores). Explain why each alternative was NOT selected, and which strengths you will borrow from them.", 150) ],
     [ T("b4ex", "Exercise · The peer test: list everything another student would need to know to build your solution without asking you (sizes, materials, screens, steps, data, roles).", 40),
-      SK("b4d1", "Task · Planning drawing or diagram 1. Physical: dimensioned orthographic views (front, side, top) in mm. Digital: detailed screen layouts or wireframes. System: system flow diagram."),
-      SK("b4d2", "Planning drawing or diagram 2. Physical: isometric or exploded view with component labels, joining and fixing methods. Digital: navigation structure and user journey. System: components, relationships and user interactions."),
+      T("b4fb", "Task · Your fully designed solution: what changed after your client and peer feedback, and any of your own considerations that are different from before? Say where each change shows in your diagrams.", 60),
+      CH("b4n", "How many screenshots of your planning drawings or diagrams are you presenting? (Physical: dimensioned orthographic views and an exploded view. Digital: screen layouts and the user journey. System: the flow and its components.)", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]),
+      Object.assign(CL("b4k1", "Screenshot 1 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:1 } }),
+      { t:"shots", id:"b4s1", label:"Screenshot 1 · Your planning drawing or diagram", min:1, max:1, gate:"b4k1", gateN:4, when:{ id:"b4n", min:1 }, from:"b4d1" },
+      Object.assign(T("b4t1", "Screenshot 1 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:1 } }),
+      Object.assign(CL("b4k2", "Screenshot 2 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:2 } }),
+      { t:"shots", id:"b4s2", label:"Screenshot 2 · Your planning drawing or diagram", min:1, max:1, gate:"b4k2", gateN:4, when:{ id:"b4n", min:2 }, from:"b4d2" },
+      Object.assign(T("b4t2", "Screenshot 2 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:2 } }),
+      Object.assign(CL("b4k3", "Screenshot 3 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:3 } }),
+      { t:"shots", id:"b4s3", label:"Screenshot 3 · Your planning drawing or diagram", min:1, max:1, gate:"b4k3", gateN:4, when:{ id:"b4n", min:3 } },
+      Object.assign(T("b4t3", "Screenshot 3 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:3 } }),
+      Object.assign(CL("b4k4", "Screenshot 4 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:4 } }),
+      { t:"shots", id:"b4s4", label:"Screenshot 4 · Your planning drawing or diagram", min:1, max:1, gate:"b4k4", gateN:4, when:{ id:"b4n", min:4 } },
+      Object.assign(T("b4t4", "Screenshot 4 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:4 } }),
+      Object.assign(CL("b4k5", "Screenshot 5 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:5 } }),
+      { t:"shots", id:"b4s5", label:"Screenshot 5 · Your planning drawing or diagram", min:1, max:1, gate:"b4k5", gateN:4, when:{ id:"b4n", min:5 } },
+      Object.assign(T("b4t5", "Screenshot 5 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:5 } }),
+      Object.assign(CL("b4k6", "Screenshot 6 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:6 } }),
+      { t:"shots", id:"b4s6", label:"Screenshot 6 · Your planning drawing or diagram", min:1, max:1, gate:"b4k6", gateN:4, when:{ id:"b4n", min:6 } },
+      Object.assign(T("b4t6", "Screenshot 6 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:6 } }),
+      Object.assign(CL("b4k7", "Screenshot 7 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:7 } }),
+      { t:"shots", id:"b4s7", label:"Screenshot 7 · Your planning drawing or diagram", min:1, max:1, gate:"b4k7", gateN:4, when:{ id:"b4n", min:7 } },
+      Object.assign(T("b4t7", "Screenshot 7 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:7 } }),
+      Object.assign(CL("b4k8", "Screenshot 8 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:8 } }),
+      { t:"shots", id:"b4s8", label:"Screenshot 8 · Your planning drawing or diagram", min:1, max:1, gate:"b4k8", gateN:4, when:{ id:"b4n", min:8 } },
+      Object.assign(T("b4t8", "Screenshot 8 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:8 } }),
+      Object.assign(CL("b4k9", "Screenshot 9 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:9 } }),
+      { t:"shots", id:"b4s9", label:"Screenshot 9 · Your planning drawing or diagram", min:1, max:1, gate:"b4k9", gateN:4, when:{ id:"b4n", min:9 } },
+      Object.assign(T("b4t9", "Screenshot 9 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:9 } }),
+      Object.assign(CL("b4k10", "Screenshot 10 · Before you add it, check it (tick all four)", B4CHK, 4), { when:{ id:"b4n", min:10 } }),
+      { t:"shots", id:"b4s10", label:"Screenshot 10 · Your planning drawing or diagram", min:1, max:1, gate:"b4k10", gateN:4, when:{ id:"b4n", min:10 } },
+      Object.assign(T("b4t10", "Screenshot 10 · What it shows (for example: front view with dimensions in mm, exploded view, home screen, system flow)", 4), { when:{ id:"b4n", min:10 } }),
+
       TB("b4p", "Parts, components or screens list", ["Part / component / screen", "Quantity", "Size, material or technical detail", "Purpose"], 8, 5),
       TB("b4r", "Requirements for creating the solution", ["Requirement", "Details (tools, materials, software, skills, cost, time)"], 8, 6),
       T("b4c", "Explain how your drawings show the resilient and adaptive features, and how they meet your specification.", 60) ]
@@ -5035,7 +5085,8 @@ function cellProblem(f, k, val){
   return "";
 }
 function rowDone(f, r){ return r && f.cols.every((_,k) => (f.rowLabels && k === 0) || !cellProblem(f, k, r[k])); }
-function textProblem(f, val){ if (f.fmt === "urlOrNone"){ const v = String(val || "").trim(); if (!v) return "Choose an option and fill it in"; return linkProblem(v); } return ""; }
+function textProblem(f, val){ if (f.fmt === "url"){ const v = String(val || "").trim(); if (!v) return "Paste the link to your recording"; if (!/^https?:\/\/\S+\.\S+/i.test(v)) return "Paste the full link, starting with https://"; return ""; }
+  if (f.fmt === "urlOrNone"){ const v = String(val || "").trim(); if (!v) return "Choose an option and fill it in"; return linkProblem(v); } return ""; }
 /* ---------- link answers: three choices ----------
    Wherever a link is asked for, the student picks from a drop-down:
      🔗 Add a link            → a full web address (https://…)
@@ -5087,7 +5138,7 @@ function fieldValid(f, val){
 /* the tests written in the D.i test plan (first column = test name) */
 function testsOf(p, srcId){ return (p.fields[srcId] || []).map((r, i) => ({ i, name: String((r || [])[0] || "").trim(), row: r || [] })).filter(t => t.row.some(x => String(x || "").trim())); }
 /* a field the student still has to do (the Grade 7 video task can be skipped) */
-const needed = (f, p) => !(f.grp === "video" && p.fields.__skipVideo) && !isExField(f) && !f.opt;   // optional uploads (f.opt) never block a strand   // strand exercises are optional: students may skip them
+const needed = (f, p) => !(f.grp === "video" && p.fields.__skipVideo) && !isExField(f) && !f.opt && whenOK(f, p);   // optional uploads (f.opt) never block a strand   // strand exercises are optional: students may skip them
 function strandValid(ctx, i){ const fs = fieldsFor(ctx.c, ctx.gd)[i]; return fs.every(f => !needed(f, ctx.p) || fieldValid(f, ctx.p.fields[f.id])) && !!ctx.p.bands[i]; }
 /* the main project scenario brief, shown above strand i of Criterion A (open until strand i is done) */
 function scenarioBriefCard(B, open){
@@ -5158,6 +5209,7 @@ function paneTask(pane, ctx){
   let vg = null;
   const fs = F[si];
   for (let k = 0; k < fs.length; k++){ const f = fs[k];
+    if (!whenOK(f, p)) continue;   // appears only after the choice it depends on
     const host = f.grp === "video" ? (vg = vg || videoGroup(box, ctx, () => render())) : box;
     if (f.pair && fs[k + 1]){ const row = document.createElement("div"); row.className = "pairrow"; row.append(buildField(f, ctx), buildField(fs[k + 1], ctx)); host.appendChild(row); k++; }   // screenshot + its annotation side by side
     else host.appendChild(buildField(f, ctx)); }
@@ -5410,6 +5462,10 @@ const deepUnit = g => String(g) === "10";
 const autoGrow = ta => { const fit = () => { ta.style.height = "auto"; ta.style.height = Math.max(ta.scrollHeight + 2, ta.classList.contains("tcell") ? 44 : 110) + "px"; }; ta.addEventListener("input", fit); requestAnimationFrame(fit); };
 /* a short exercise inside a strand ("Exercise · …"): practice, not the main task */
 const isExField = f => /^Exercise\b/i.test(String(f.label || "")) || /ex\d*$/.test(String(f.id || ""));
+/* a field that only appears (and is only needed) after a choice: f.when = { id, any:[option starts] } or { id, min:n } */
+const whenOK = (f, p) => { const w = f.when; if (!w) return true; const v = String((p.fields || {})[w.id] || "");
+  if (w.any) return w.any.some(a => v.toLowerCase().startsWith(String(a).toLowerCase())); if (w.min) return (parseInt(v, 10) || 0) >= w.min; return !!v; };
+const gateOK = (f, p) => { if (!f.gate) return true; const cl = (p.fields || {})[f.gate] || []; return cl.length >= (f.gateN || 1); };
 /* academic integrity evidence: for every answer box, how much was TYPED and how much was PASTED (or dropped) in.
    Stored with the work (p.ip[fieldId] = { t: typed chars, p: pasted chars, n: number of pastes, b: biggest paste })
    and sent to the teacher with each strand, so the dashboard's integrity check can say exactly where text came in. */
@@ -5421,7 +5477,8 @@ function ipTrack(p, id, e, before, after){
   } catch(x){}
 }
 function buildField(f, ctx){ const el = buildField0(f, ctx);
-  try { const ex = isExField(f); el.classList.add(ex ? "exQ" : f.opt ? "optQ" : "mainQ");
+  try { const ex = isExField(f); el.classList.add(ex ? "exQ" : f.na ? "naQ" : f.opt ? "optQ" : "mainQ");
+    if (f.na){ const l = el.querySelector(".lbl"), n = document.createElement("span"); n.className = "naNote"; n.textContent = f.naNote || "Task to complete: not assessed."; if (l) l.after(n); else el.prepend(n); }
     if (ex){ const l = el.querySelector(".lbl"), n = document.createElement("span"); n.className = "muted exOpt"; n.style.fontSize = "12.5px"; n.textContent = "Optional exercise: you can skip it and go straight to the task below."; if (l) l.after(n); else el.prepend(n); } } catch(e){}
   return el; }
 function buildField0(f, ctx){
@@ -5429,14 +5486,20 @@ function buildField0(f, ctx){
   const label = fill(f.label, g, sc);
   if (f.t === "video"){ videoBox(el, f, ctx, label); return el; }
   if (f.t === "shots"){   // several screenshots, upload only
-    const list = p.fields[f.id] = (p.fields[f.id] || (f.id === "d4shots" && p.fields.d4s ? [p.fields.d4s] : [])).filter(Boolean);   // an earlier single picture comes along
+    const list = p.fields[f.id] = (p.fields[f.id] || (f.id === "d4shots" && p.fields.d4s ? [p.fields.d4s] : f.from && p.fields[f.from] ? [p.fields[f.from]] : [])).filter(Boolean);   // an earlier single picture comes along
     const paint = () => {
+      if (f.gate && !list.length && !gateOK(f, p)){   // checks first: the upload opens once every point is ticked
+        el.innerHTML = `<span class="lbl">${esc(label)}</span><div class="shotGate">🔒 Tick all ${f.gateN || 1} checks above first. The upload opens when this screenshot is ready for someone else to recreate your design from it.</div>`;
+        if (!el._gw){ el._gw = e => { if (!el.isConnected){ document.removeEventListener("sdc-gate", el._gw); return; } if (e.detail === f.gate) paint(); }; document.addEventListener("sdc-gate", el._gw); }
+        return; }
+      if (f.gate && !el._gw){ el._gw = e => { if (!el.isConnected){ document.removeEventListener("sdc-gate", el._gw); return; } if (e.detail === f.gate) paint(); }; document.addEventListener("sdc-gate", el._gw); }
+      const full = f.max && list.length >= f.max;
       el.innerHTML = `<span class="lbl">${esc(label)}</span><div class="row" style="gap:10px;align-items:flex-start;flex-wrap:wrap" data-shots>
         ${list.map((src, i) => `<div class="stack" style="gap:4px;align-items:center"><button type="button" class="sk-thumb" data-z="${i}" title="Click to see it full size"><img src="${src}" alt="Screenshot ${i + 1}"></button><div class="row" style="gap:4px"><span class="muted" style="font-size:12px">${i + 1}</span><button type="button" class="btn sm ghost" data-rm="${i}" title="Remove this screenshot">✕</button></div></div>`).join("")}
-        <div class="sk-drop" tabindex="0" role="button" style="min-width:220px;flex:1" aria-label="Add screenshots"><span style="font-size:1.3rem">＋</span><span><b>${list.length ? "Add another screenshot" : "Drop your screenshots here"}</b>, paste (Ctrl+V) or <u>click to upload</u> <span class="muted">(you can pick several)</span></span></div>
-        <input type="file" accept="image/*" multiple hidden></div><span class="counter ${list.length ? "ok" : ""}">${list.length} screenshot${list.length === 1 ? "" : "s"} added</span>`;
+        <div class="sk-drop" tabindex="0" role="button" style="min-width:220px;flex:1${full ? ";display:none" : ""}" aria-label="Add screenshots"><span style="font-size:1.3rem">＋</span><span><b>${list.length ? "Add another screenshot" : f.max === 1 ? "Drop your screenshot here" : "Drop your screenshots here"}</b>, paste (Ctrl+V) or <u>click to upload</u>${f.max === 1 ? "" : ` <span class="muted">(you can pick several)</span>`}</span></div>
+        <input type="file" accept="image/*" ${f.max === 1 ? "" : "multiple"} hidden></div><span class="counter ${list.length ? "ok" : ""}">${list.length} screenshot${list.length === 1 ? "" : "s"} added</span>`;
       const d = el.querySelector(".sk-drop"), inp = el.querySelector("input[type=file]");
-      const take = files => [...files].filter(x => /^image\//.test(x.type || "")).forEach(file => { const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const c2 = document.createElement("canvas"), k = Math.min(1, 1100 / Math.max(im.width, im.height)); c2.width = im.width * k; c2.height = im.height * k; const x2 = c2.getContext("2d"); x2.fillStyle = "#fff"; x2.fillRect(0, 0, c2.width, c2.height); x2.drawImage(im, 0, 0, c2.width, c2.height); list.push(c2.toDataURL("image/jpeg", .72)); p.fields[f.id] = list; save(); scheduleSnapshot(ctx.c); paint(); }; im.src = rd.result; }; rd.readAsDataURL(file); });
+      const take = files => [...files].filter(x => /^image\//.test(x.type || "")).slice(0, f.max ? Math.max(0, f.max - list.length) : 99).forEach(file => { const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const c2 = document.createElement("canvas"), k = Math.min(1, 1100 / Math.max(im.width, im.height)); c2.width = im.width * k; c2.height = im.height * k; const x2 = c2.getContext("2d"); x2.fillStyle = "#fff"; x2.fillRect(0, 0, c2.width, c2.height); x2.drawImage(im, 0, 0, c2.width, c2.height); list.push(c2.toDataURL("image/jpeg", .72)); p.fields[f.id] = list; save(); scheduleSnapshot(ctx.c); paint(); }; im.src = rd.result; }; rd.readAsDataURL(file); });
       d.onclick = () => inp.click(); d.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); inp.click(); } };
       d.ondragover = e => { e.preventDefault(); d.classList.add("on"); }; d.ondragleave = () => d.classList.remove("on");
       d.ondrop = e => { e.preventDefault(); d.classList.remove("on"); take(e.dataTransfer.files || []); };
@@ -5463,7 +5526,7 @@ function buildField0(f, ctx){
   if (f.t === "text" && f.fmt){
     const v = p.fields[f.id] || "";
     el.innerHTML = `<label class="lbl" for="f_${f.id}">${esc(label)}</label><input type="text" id="f_${f.id}" class="notranslate" inputmode="url" placeholder="https://…" value="${esc(v)}"><span class="counter"></span>`;
-    const inp = el.querySelector("input"), cn = el.querySelector(".counter"); linkPicker(inp);
+    const inp = el.querySelector("input"), cn = el.querySelector(".counter"); if (f.fmt !== "url") linkPicker(inp);   // a required recording link: a plain link box
     const upd = () => { const pr = textProblem(f, inp.value); cn.textContent = pr ? pr.charAt(0).toUpperCase() + pr.slice(1) : "Looks right"; cn.classList.toggle("ok", !pr); inp.classList.toggle("bad", !!inp.value.trim() && !!pr); };
     inp.oninput = () => { p.fields[f.id] = inp.value; upd(); clearTimeout(inp._t); inp._t = setTimeout(() => { save(); scheduleSnapshot(ctx.c); }, 400); };
     upd();
@@ -5479,7 +5542,7 @@ function buildField0(f, ctx){
     ta.oninput = e => { ipTrack(p, f.id, e, ta._len, ta.value.length); ta._len = ta.value.length; p.fields[f.id] = ta.value; upd(); clearTimeout(ta._t); ta._t = setTimeout(() => { save(); scheduleSnapshot(ctx.c); }, 400); };
     upd();
   } else if (f.t === "table"){
-    const v = p.fields[f.id] || Array.from({length:f.rows},()=>f.cols.map(()=>""));
+    const v = p.fields[f.id] || (f.from && Array.isArray(p.fields[f.from]) ? p.fields[f.from].map(r => f.cols.map((_, k) => String((r || [])[k] || ""))) : null) || Array.from({length:f.rows},()=>f.cols.map(()=>""));
     while (v.length < f.rows) v.push(f.cols.map(() => ""));   // a table that has grown (e.g. 12 → 15 rows) shows its new empty rows too
     if (f.rowLabels) v.forEach((r,ri) => { r[0] = f.rowLabels[ri]; });
     v.forEach(r => f.cols.forEach((_,k) => { const t = colType(f, k); if (t && t.opts && r[k] && !t.opts.includes(r[k])) r[k] = ""; }));
@@ -5489,7 +5552,7 @@ function buildField0(f, ctx){
       if (t === "num") return `<td class="notranslate"><input type="text" inputmode="decimal" placeholder="0" style="min-width:70px" ${base} value="${esc(val||"")}"></td>`;
       return `<td class="notranslate"><textarea class="tcell" rows="${deepUnit(g) ? 2 : 1}" spellcheck="true" lang="en-GB" ${base}>${esc(val||"")}</textarea></td>`; };   // text wraps and the box grows as they write
     p.fields[f.id] = v;
-    el.innerHTML = `<span class="lbl">${esc(label)}</span><div class="scroll"><table class="tbl tin"><tr>${f.cols.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>${v.map((r,ri)=>`<tr>${f.cols.map((_,ci)=> (f.rowLabels && ci===0) ? `<th scope="row" style="text-transform:none;letter-spacing:0;font-size:13px">${esc(f.rowLabels[ri])}</th>` : cell(ri, ci, r[ci])).join("")}</tr>`).join("")}</table></div>${deepUnit(g) && !f.rowLabels ? `<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm sec" type="button" data-addrow>＋ Add a row</button><span class="muted" style="font-size:12.5px">Add as many rows as you need to go into depth.</span></div>` : ""}<span class="counter"></span>`;
+    el.innerHTML = `<span class="lbl">${esc(label)}</span><div class="scroll"><table class="tbl tin"><tr>${f.cols.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>${f.example ? `<tr class="exRow">${f.example.map(x => `<td>${esc(x)}</td>`).join("")}</tr>` : ""}${v.map((r,ri)=>`<tr>${f.cols.map((_,ci)=> (f.rowLabels && ci===0) ? `<th scope="row" style="text-transform:none;letter-spacing:0;font-size:13px">${esc(f.rowLabels[ri])}</th>` : cell(ri, ci, r[ci])).join("")}</tr>`).join("")}</table></div>${deepUnit(g) && !f.rowLabels ? `<div class="row" style="gap:8px;margin-top:6px"><button class="btn sm sec" type="button" data-addrow>＋ Add a row</button><span class="muted" style="font-size:12.5px">Add as many rows as you need to go into depth.</span></div>` : ""}<span class="counter"></span>`;
     const cn = el.querySelector(".counter");
     el.querySelectorAll("textarea.tcell").forEach(autoGrow);
     el.querySelectorAll("input[data-link]").forEach(x => linkPicker(x));   // link columns: Add a link / No link required / Type text
@@ -5508,12 +5571,13 @@ function buildField0(f, ctx){
       paintCap(); cp._on = true; document.addEventListener("input", paintCap); el.appendChild(cp); }
   } else if (f.t === "choice"){
     el.innerHTML = `<label class="lbl" for="f_${f.id}">${esc(label)}</label><select id="f_${f.id}"><option value="">Choose…</option>${f.options.map(o=>`<option ${p.fields[f.id]===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
-    el.querySelector("select").onchange = e => { p.fields[f.id] = e.target.value; save(); scheduleSnapshot(ctx.c); };
+    el.querySelector("select").onchange = e => { p.fields[f.id] = e.target.value; save(); scheduleSnapshot(ctx.c);
+      if (fieldsFor(ctx.c, ctx.gd).flat().some(x => x.when && x.when.id === f.id)){ const y = window.scrollY; render(); requestAnimationFrame(() => window.scrollTo(0, y)); } };
   } else if (f.t === "checklist"){
     const v = p.fields[f.id] = p.fields[f.id] || [];
     el.innerHTML = `<span class="lbl">${esc(label)}</span><div class="checks">${f.options.map((o,i)=>`<label class="chk"><input type="checkbox" id="k_${f.id}_${i}" ${v.includes(o)?"checked":""} data-o="${esc(o)}"> <span>${esc(o)}</span></label>`).join("")}</div><span class="counter"></span>`;
     const cn = el.querySelector(".counter"), upd = () => { cn.textContent = `${v.length} ticked (at least ${f.min} needed)`; cn.classList.toggle("ok", v.length >= f.min); };
-    el.querySelectorAll("input").forEach(cb => cb.onchange = () => { const o = cb.dataset.o, k = v.indexOf(o); if (cb.checked && k < 0) v.push(o); if (!cb.checked && k >= 0) v.splice(k,1); upd(); save(); scheduleSnapshot(ctx.c); });
+    el.querySelectorAll("input").forEach(cb => cb.onchange = () => { const o = cb.dataset.o, k = v.indexOf(o); if (cb.checked && k < 0) v.push(o); if (!cb.checked && k >= 0) v.splice(k,1); upd(); save(); scheduleSnapshot(ctx.c); document.dispatchEvent(new CustomEvent("sdc-gate", { detail: f.id })); });
     upd();
   }
   return el;
@@ -5596,7 +5660,7 @@ function answersText(ctx){
   const { c, g, gd, cd, p, sc } = ctx, Y = yearKey(gd.myp), F = fieldsFor(c, gd);
   let out = `Scenario: ${sc.title}\n`;   // practice questions are not part of the assessed work
   F.forEach((fs,i) => { out += `\n== Strand ${ROMAN[i]} (self-rating ${p.bands[i]||"-"}) ==\n`;
-    fs.forEach(f => { if (isExField(f)) return; const v = p.fields[f.id]; out += `# ${fill(f.label,g,sc)}\n`;
+    fs.forEach(f => { if (isExField(f) || f.na || !whenOK(f, p)) return; const v = p.fields[f.id]; out += `# ${fill(f.label,g,sc)}\n`;   // not-assessed tasks are left out of the assessed work
       if (f.t === "shots") out += ((v || []).length) + " screenshots\n"; else if (f.t === "evlist") out += "Evidence for " + ((v && v.__n) || 0) + " tests\n"; else if (f.grp === "video" && p.fields.__skipVideo) out += "SKIPPED (video task)\n"; else if (f.t === "video") out += (v && v.url ? v.url : "") + "\n"; else if (f.t==="text" || f.t==="choice") out += (v||"") + "\n"; else if (f.t==="checklist") out += (v||[]).join("; ") + "\n"; else if (f.t==="table") out += (v||[]).filter(r=>rowDone(f, r) || r.slice(f.rowLabels?1:0).some(x=>String(x).trim())).map(r=>r.join(" ; ")).join("\n") + "\n"; else out += v ? "[sketch included in student's PDF]\n" : "[no sketch]\n"; }); });
   return out;
 }
@@ -5651,7 +5715,7 @@ function reportBlocks(u, only, full){
       const sec = []; let lastImg = false;
       fs.forEach(f => {
         if (f.grp === "video" && p.fields.__skipVideo) return;
-        if (isExField(f)) return;   // strand exercises are practice: not downloaded or handed in
+        if (isExField(f) || !whenOK(f, p)) return;   // strand exercises are practice: not downloaded or handed in
         const ep = !full && String(g) === "10RD";
         if (ep && f.t === "checklist" && /chk$/.test(f.id)) return;   // ePortfolio: the tick-box checklists are for the student, not the report
         const v = p.fields[f.id], label = fill(f.label, g, sc), rhOf = full ? taskHead : ep ? ((f2, l) => RH_EP[f2.id] || rhOf0(f2, l)) : rhOf0;
@@ -5882,7 +5946,7 @@ function buildPDF(ctx){
     para(strandsFor(cd, typeof gd === "undefined" ? null : gd, Y)[i], 9.5, "italic", [91,103,130]);
     let skipNoted = false;
     fs.forEach(f => {
-      if (isExField(f)) return;   // strand exercises are practice: not handed in
+      if (isExField(f) || !whenOK(f, p)) return;   // strand exercises are practice: not handed in
       const v = p.fields[f.id];
       if (f.grp === "video" && p.fields.__skipVideo){ if (!skipNoted){ skipNoted = true; need(12); para("Task 2 (the video): SKIPPED by the student. Marks are lost for this task.", 10.5, "bold", RED); } return; }
       if (f.t === "video"){ need(14); para(fill(f.label, g, sc), 10, "bold", TASK); para(v && v.url ? "Finished video: " + v.url : "(no video link submitted)", 10.5); return; }
