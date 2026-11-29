@@ -4640,15 +4640,16 @@ function dlTick(){
   const lessons = left <= 0 ? "" : n === 0 ? "No " + dlSubj(u) + " lessons left: finish and hand in at home"
     : n === 1 ? (inLesson ? "This is your last " + dlSubj(u) + " lesson" : "1 " + dlSubj(u) + " lesson left")
     : n + " " + dlSubj(u) + " lessons left" + (inLesson ? " (including this one)" : "");
-  const others = ["A", "B", "C", "D"].filter(x => x !== c).map(x => {
-    const done = (((u.progress || {})[x]) || {}).finished, past = G10_DEADLINES[x] <= now;
-    return `<span style="opacity:${done || past ? ".7" : ".95"}">${x}: ${dlShort(x)}${done ? " ✓ handed in" : past ? " (passed)" : ""}</span>`; }).join(" · ");
+  /* criteria already handed in are taken off the bar: they are no longer a deadline */
+  const others = ["A", "B", "C", "D"].filter(x => x !== c && !(((u.progress || {})[x]) || {}).finished).map(x => {
+    const past = G10_DEADLINES[x] <= now;
+    return `<span style="opacity:${past ? ".7" : ".95"}">${x}: ${dlShort(x)}${past ? " (passed)" : ""}</span>`; }).join(" · ");
   bar.innerHTML = `<div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding-block:6px">
     <span>📅 Criterion ${c} deadline: <b>${dlFull(c)}</b></span>
     ${lessons ? `<span style="font-size:17px;font-weight:800">${lessons}</span>` : ""}
     <span style="font-variant-numeric:tabular-nums;font-size:17px;font-weight:800">${dlLeftText(left)}</span>
     <span style="font-size:12px;opacity:.85">(counted 7 am to midnight each day)</span>
-    <span style="font-size:12.5px;margin-left:auto">Other criteria: ${others}</span></div>`;
+    ${others ? `<span style="font-size:12.5px;margin-left:auto">Other criteria: ${others}</span>` : ""}</div>`;
 }
 setInterval(dlTick, 1000); setTimeout(dlTick, 500);
 /* the pop-up shown whenever a Grade 10 Design student presses a download button */
@@ -4732,7 +4733,7 @@ function paneFront(pane, ctx){
         <li><b>Your criteria, as a report.</b> Read it through so it flows from one point to the next. Add sub-headings to each section and remove the questions that guided your write-up, so only your responses are left. It is a report, not questions and answers to tasks.</li>
         <li><b>Bibliography</b>, in MLA format, on the last page. After you add each criterion's content, move the bibliography to the end again.</li></ol>
       <div style="background:var(--soft,#F1F4FA);border-radius:12px;padding:12px 14px;font-size:14.5px"><b>MLA example (website):</b><br>Author Last Name, First Name. "Title of the Page." <i>Name of Website</i>, Publisher, Day Month Year, www.link.com. Accessed Day Month Year.</div>
-      <div style="background:var(--soft,#F1F4FA);border-radius:12px;padding:12px 14px;font-size:14.5px"><b>Criterion deadlines:</b> A: ${dlFull("A")} · B: ${dlFull("B")} · C: ${dlFull("C")} · D: ${dlFull("D")}. The countdown at the top of the screen shows the criterion you are working on.</div></div>
+      <div style="background:var(--soft,#F1F4FA);border-radius:12px;padding:12px 14px;font-size:14.5px"><b>Criterion deadlines:</b> ${["A", "B", "C", "D"].filter(x => !(((u.progress || {})[x]) || {}).finished).map(x => x + ": " + dlFull(x)).join(" · ") || "all criteria handed in"}. The countdown at the top of the screen shows the criterion you are working on.</div></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="frontGo">I understand · start strand i →</button></div></div>`;
   const inp = pane.querySelector("#fpIn"), paint = () => { pane.querySelector("#fpT").textContent = inp.value.trim() || "Your project title"; pane.querySelector("#fpN").textContent = u.name || "Your name"; };
   inp.value = frontTitleOf(gd, p); paint();
@@ -5186,6 +5187,7 @@ function paneTask(pane, ctx){
     <div class="strand-tabs" role="tablist">${hasBrief ? `<button role="tab" data-brief="1" aria-selected="${showBrief}" class="${p.briefSeen ? "done" : ""}">📜 Scenario brief</button>` : ""}${ideasTab(ctx, false)}${frontTab(ctx, false)}${ROMAN.map((r,i)=>`<button role="tab" data-i="${i}" class="${p.done[i]?"done":""}" aria-selected="${i===si}" ${reach(i)?"":"disabled"} ${reach(i)?"":'title="Complete the strand before this one first"'}>${reach(i)?"":ICON.lock+" "}Strand ${r}</button>`).join("")}</div>
     <div class="card stack" id="strandCard" data-read>
       <div class="strand-h"><span class="roman">${ROMAN[si]}</span><h3>${esc(strandsFor(cd, typeof gd === "undefined" ? null : gd, Y)[si])}</h3><div id="strandVoice" class="sdcNoRead"></div></div>
+      ${(() => { try { const du = dlUser(); return du && G10_DEADLINES[c] ? `<div id="sbBox" class="sdcNoRead" role="timer" aria-live="off" data-c="${c}" data-si="${si}">${sbCardHtml(du, c, si)}</div>` : ""; } catch(e){ return ""; } })()}
       <div id="kwBox"></div>
       <p class="muted" id="strandTip" style="margin:0;font-size:13.5px">${esc(((gd.tips && gd.tips[c]) || cd.strandTips)[si])}</p>
       ${c === "B" && si === 0 && COURSE.ACCESSFM ? `<div class="card stack" style="gap:8px;background:var(--soft)"><div class="eyebrow">ACCESS FM — use it to write your specification</div>
@@ -6285,10 +6287,7 @@ function itTimerTick(){
   const onA = (typeof dlActive === "function" ? dlActive(u) : null) === "A" && now < G10_DEADLINES.A;
   const tLeft = onA ? CRIT_A_TIME_IT.total - lessonSecs(CRIT_A_TIME_IT.start, now) : left, tLab = onA ? "Criterion A time left" : "Project time left", tLow = onA ? 30 * 60 : 3 * 3600;
   let st = "";
-  const cur = u.itCur && u.itCur.g === u.grade ? u.itCur : null;
-  if (cur){ const p = (u.progress || {})[cur.c]; if (p && p.tStart && p.tStart[cur.si]){
-    const end = p.done[cur.si] ? (p.tDone && p.tDone[cur.si]) || now : now, sl = ITT.strand - lessonSecs(p.tStart[cur.si], end);
-    st = `<div style="display:flex;justify-content:space-between;gap:10px;color:${p.done[cur.si] ? "#9BE3B7" : sl < 0 ? "#FFB4B4" : sl < 600 ? "#FFD58A" : "#C9D6F0"}"><span>🎯 Strand ${cur.c}.${["i", "ii", "iii", "iv"][cur.si]} target</span><b style="font-variant-numeric:tabular-nums">${p.done[cur.si] ? "✓ done in " + hms(ITT.strand - sl) : sl < 0 ? hms(sl) + " over" : hms(sl) + " left"}</b></div>`; } }
+  try { const S = sbBarLine(u, "#C9D6F0"); if (S) st = `<div style="color:${S.col}">${S.html}</div>`; } catch(e){}
   bar.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span>⏱ ${tLab}</span><b style="font-size:20px;font-variant-numeric:tabular-nums;color:${tLeft < tLow ? "#FFB4B4" : "#fff"}">${hms(Math.max(0, tLeft))}</b></div>
     <div style="font-size:12px;color:${L ? "#9BE3B7" : "#C9D6F0"}">${L ? "▶ Lesson time: counting down until " + dxbTime(L[1]) : "⏸ Paused" + (nx ? " · next IT lesson " + dxbDay(nx[0]) + " " + dxbTime(nx[0]) : "")}</div>${st}`;
 }
@@ -6318,10 +6317,7 @@ function desTimerTick(){
   const now = Date.now(), used = lessonSecs(DTT.start, now, DTT), left = Math.max(0, DTT.total - used), L = lessonNow(now, DTT), nx = L ? null : nextLesson(now, DTT);
   const n = DTT.list.filter(x => x[0] <= now).length, finished = now >= DTT.end;
   let st = "";
-  const cur = u.itCur && u.itCur.g === u.grade ? u.itCur : null;
-  if (cur){ const p = (u.progress || {})[cur.c]; if (p && p.tStart && p.tStart[cur.si]){
-    const end = p.done[cur.si] ? (p.tDone && p.tDone[cur.si]) || now : now, sl = DTT.strand - lessonSecs(p.tStart[cur.si], end, DTT);
-    st = `<span style="color:${p.done[cur.si] ? "#9BE3B7" : sl < 0 ? "#FFB4B4" : sl < 600 ? "#FFD58A" : "#C9D6F0"}">🎯 Strand ${cur.c}.${["i", "ii", "iii", "iv"][cur.si]} target: <b style="font-variant-numeric:tabular-nums">${p.done[cur.si] ? "✓ done in " + hms(DTT.strand - sl) : sl < 0 ? hms(sl) + " over" : hms(sl) + " left"}</b></span>`; } }
+  try { const S = sbBarLine(u, "#C9D6F0"); if (S) st = `<span style="color:${S.col}">${S.html}</span>`; } catch(e){}
   /* while Criterion A is the criterion in progress (before its deadline), the bar shows Criterion A project time instead of the whole ePortfolio */
   const onA = (typeof dlActive === "function" ? dlActive(u) : null) === "A" && now < G10_DEADLINES.A;
   const aLeft = onA ? Math.max(0, CRIT_A_TIME.total - lessonSecs(CRIT_A_TIME.start, now, DTT)) : 0;
@@ -6337,6 +6333,100 @@ function desTimerTick(){
     <span style="font-size:12.5px;color:${L ? "#9BE3B7" : "#C9D6F0"}">${status}</span>${st ? `<span style="font-size:12.5px;margin-left:auto">${st}</span>` : ""}</div>`;
 }
 setInterval(desTimerTick, 1000); setTimeout(desTimerTick, 300);
+/* ---------- Grade 10 Design and IT: lessons per strand (29 Nov 2026) ----------
+   The lessons left before a criterion's deadline are shared between its unfinished strands, NOT equally: each strand gets a
+   share that matches the work it asks for (its main tasks, word minimums, table rows, drawings and evidence uploads, plus
+   the practical work that happens away from the screen: primary research, client and peer feedback, making the solution, testing).
+   Exercises and practice questions do not count. The plan is worked out again every second, so:
+     · a student who goes over on a strand has the extra taken off the strands still to do
+     · a student who finishes a strand early has the spare time shared out between the strands still to do, by their weight
+   Only lesson time counts (each course's own timetable, school holidays skipped). */
+const SB_PRACTICAL = { A: [0, 25, 0, 0], B: [0, 0, 30, 0], C: [0, 150, 15, 0], D: [0, 45, 0, 0] };   // minutes of hands-on work per strand
+function sbCost(f){   // estimated minutes of lesson work for one main task
+  const when = f.when || null, k = when ? (when.min ? (when.min <= 4 ? 1 : 0) : 0.5) : 1;   // conditional items: count a typical answer
+  if (!k) return 0;
+  let m;
+  switch (f.t){
+    case "text": m = (+f.min || 5) / 6 + 3; break;                                                 // thinking + writing at about 6 words a minute
+    case "table": { const cols = (f.cols || []).length || 3, rows = f.rowLabels ? f.rowLabels.length : (+f.need || +f.rows || 3);
+      m = rows * (f.rowLabels ? cols - 1 : cols) * (f.rowLabels ? 1.5 : 1.1); break; }
+    case "sketch": m = f.evidence ? 8 : 25; break;                                                  // an upload of evidence, or a drawing to make
+    case "shots": case "evlist": m = 4 * Math.max(1, +f.min || 1); break;
+    case "checklist": m = 2; break;
+    case "choice": m = 1; break;
+    default: m = 3;
+  }
+  return m * k;
+}
+const sbCache = {};
+function sbWeights(g, c){   // minutes of work in each of the criterion's four strands
+  const key = g + "|" + c; if (sbCache[key]) return sbCache[key];
+  let F = []; try { F = fieldsFor(c, gradeData(g)) || []; } catch(e){}
+  const W = [0, 1, 2, 3].map(i => {
+    const main = (F[i] || []).filter(f => f && !isExField(f) && !f.opt);
+    return Math.max(15, Math.round(main.reduce((a, f) => a + sbCost(f), 0) + ((SB_PRACTICAL[c] || [])[i] || 0)));
+  });
+  return (sbCache[key] = W);
+}
+const sbLessonLen = cfg => { const L = cfg === DTT ? DTT.list : null; if (L && L.length) return L.reduce((a, x) => a + (x[1] - x[0]), 0) / L.length / 1000;
+  const s = cfg.weeks ? Object.values(cfg.weeks[0]).concat(Object.values(cfg.weeks[1])) : Object.values(cfg.slots); return s.reduce((a, x) => a + ((x[1][0] - x[0][0]) * 60 + x[1][1] - x[0][1]) * 60, 0) / s.length; };
+const sbLessons = (sec, cfg) => { const n = Math.round(Math.max(0, sec) / sbLessonLen(cfg) * 2) / 2; return n === 0 ? "less than half a lesson" : (n === 0.5 ? "half a lesson" : (Math.floor(n) + (n % 1 ? "½" : "")) + (n <= 1 ? " lesson" : " lessons")); };
+/* the plan for one criterion: lesson seconds given to each strand, the current strand, and how much of its time is left */
+function sbPlan(u, c, now){
+  now = now || Date.now();
+  const p = ((u.progress || {})[c]) || {}, done = (p.done || [false, false, false, false]).slice(0, 4), dl = G10_DEADLINES[c];
+  if (!dl || p.finished) return null;
+  const cfg = dlCfg(u), W = sbWeights(u.grade, c), cur = done.findIndex(d => !d);
+  if (cur < 0) return null;
+  const left = lessonSecs(now, dl, cfg);   // lesson time still to come before the deadline
+  /* time already spent on the current strand: from when it was opened (or when the strand before it was finished, if later) */
+  const tS = (p.tStart || {})[cur], prevEnd = Math.max(0, ...[0, 1, 2, 3].filter(j => j < cur).map(j => +((p.tDone || {})[j]) || 0));
+  const start = tS ? Math.max(tS, prevEnd) : now, spent = Math.min(lessonSecs(start, now, cfg), lessonSecs(start, dl, cfg));
+  const open = [0, 1, 2, 3].filter(j => !done[j]), sumW = open.reduce((a, j) => a + W[j], 0) || 1;
+  const pool = left + spent, alloc = [0, 0, 0, 0];
+  alloc[cur] = pool * W[cur] / sumW;
+  const curLeft = alloc[cur] - spent;
+  /* the strands after it share what is left once the current strand's time is used: an over-run comes off them, spare time goes to them */
+  const rest = open.filter(j => j !== cur), restW = rest.reduce((a, j) => a + W[j], 0) || 1, restPool = Math.max(0, left - Math.max(0, curLeft));
+  rest.forEach(j => alloc[j] = restPool * W[j] / restW);
+  return { c, cfg, W, done, cur, alloc, spent, curLeft, left, past: dl <= now, inLesson: !!lessonNow(now, cfg) };
+}
+/* the live "time for this strand" card at the top of the strand a Grade 10 student is working on */
+function sbCardHtml(u, c, si){
+  const P = sbPlan(u, c); if (!P) return "";
+  const R = ["i", "ii", "iii", "iv"], subj = dlSubj(u), cfg = P.cfg;
+  const row = j => P.done[j] ? `<span style="opacity:.7">${c}.${R[j]} ✓ done</span>`
+    : `<span${j === P.cur ? ' style="font-weight:800"' : ""}>${c}.${R[j]}: ${j === P.cur ? (P.curLeft > 0 ? sbLessons(P.curLeft, cfg) + " left" : "time used") : sbLessons(P.alloc[j], cfg)}</span>`;
+  let head, sub, col;
+  if (P.past){ col = "#A3172A"; head = `The Criterion ${c} deadline has passed`; sub = `Finish strand ${R[P.cur]} and hand in Criterion ${c} as soon as you can.`; }
+  else if (P.left <= 0){ col = "#A3172A"; head = `No ${subj} lessons left before the Criterion ${c} deadline`; sub = `Finish the remaining strands at home and hand in by ${dlFull(c)}.`; }
+  else if (si !== P.cur && P.done[si]){ col = "#1E8A55"; head = `Strand ${c}.${R[si]} is done`; sub = `You are now on strand ${c}.${R[P.cur]}: ${P.curLeft > 0 ? sbLessons(P.curLeft, cfg) + " (" + hms(Math.round(P.curLeft)) + " of lesson time) left" : "its time is used up"}.`; }
+  else if (P.curLeft > 0){
+    const tot = P.alloc[P.cur], pct = Math.max(0, Math.min(100, Math.round(P.spent / tot * 100)));
+    col = P.curLeft < 600 ? "#8A4B00" : "#1B2D4E";
+    head = `You have ${sbLessons(P.curLeft, cfg)} for strand ${c}.${R[P.cur]}`;
+    sub = `<b style="font-variant-numeric:tabular-nums">${hms(Math.round(P.curLeft))}</b> of ${subj} lesson time left out of ${hms(Math.round(tot))} (${sbLessons(tot, cfg)}) for this strand${P.inLesson ? " · counting down now" : " · paused until your next " + subj + " lesson"}.
+      <div style="height:8px;background:rgba(0,0,0,.1);border-radius:99px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${col}"></div></div>`;
+  } else {
+    col = "#A3172A"; head = `Strand ${c}.${R[P.cur]} has used its time`;
+    sub = `You are <b style="font-variant-numeric:tabular-nums">${hms(Math.round(-P.curLeft))}</b> over. The extra is being taken off the strands still to do, so finish this strand as soon as you can.`;
+  }
+  return `<div style="border:2px solid ${col};border-left-width:7px;border-radius:12px;padding:10px 14px;background:var(--card,#fff)">
+    <div style="font-weight:900;font-size:17px;color:${col}">⏳ ${head}</div>
+    <div style="font-size:14px;margin-top:2px">${sub}</div>
+    <div style="font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px" class="muted">${[0, 1, 2, 3].map(row).join("")}</div>
+    <div style="font-size:12px;margin-top:4px" class="muted">Lessons are shared out by how much each strand asks you to do. Finish early and the spare time goes to the strands still to do; go over and it comes off them. Criterion ${c} deadline: ${dlFull(c)}.</div></div>`;
+}
+function sbTick(){ const box = document.getElementById("sbBox"), u = dlUser(); if (!box) return; if (!u){ box.innerHTML = ""; return; }
+  const h = sbCardHtml(u, box.dataset.c, +box.dataset.si); if (box.__h !== h){ box.innerHTML = h; box.__h = h; } }
+setInterval(sbTick, 1000);
+/* the strand budget line in the top bars (replaces the old flat 1-hour target per strand) */
+function sbBarLine(u, light){
+  const cur = u.itCur && u.itCur.g === u.grade ? u.itCur : null; if (!cur) return "";
+  const P = sbPlan(u, cur.c); if (!P) return "";
+  const R = ["i", "ii", "iii", "iv"], col = P.curLeft < 0 ? "#FFB4B4" : P.curLeft < 600 ? "#FFD58A" : light;
+  return { col, html: `🎯 Strand ${cur.c}.${R[P.cur]}: <b style="font-variant-numeric:tabular-nums">${P.past ? "deadline passed" : P.curLeft < 0 ? hms(Math.round(P.curLeft)) + " over" : sbLessons(P.curLeft, P.cfg) + " · " + hms(Math.round(P.curLeft)) + " left"}</b>` };
+}
 function sdcAcct(u, email){ return { viaCode: !!u.codeOk, course: u.course || (SDCG && SDCG.course) || (IT_UNITS.includes(u.grade) ? "it" : "design"), name:u.name, email, grade:u.group || groupOf(u.grade), teacher:u.teacher, level:u.grade, cls:u.cls || "", created:u.created || "", viaCS: !!u.viaCS }; }
 /* ---------- Grade 10: username accounts ----------
    New Grade 10 students sign in with a username made from their first and last name (MikaeelAhmed). At sign-up they prove
