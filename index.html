@@ -2840,6 +2840,12 @@ COURSE.buildTasks = function(c, gd){
       const N = was.cols.length - 1, M = rl.cols.length - 1;
       return fs.map(f => Object.assign({}, f, { label: f.label.replace(new RegExp("\\b" + N + "\\b(?=\\s+(existing|games|products|apps|websites|solutions))", "g"), String(M)).replace(new RegExp("\\b(the|all) " + WORDN[N] + "\\b", "gi"), (m, a) => a + " " + WORDN[M]) }));
     });
+  out.forEach(fs => fs.forEach((f, j) => { if (f.id !== "b1t" || f.keep) return;   // G10 IT design specification: minimum 10, maximum 15 (never halved)
+    const g = Object.assign({}, f); g.label = String(g.label)
+      .replace(/at least \d+ (specific|measurable|success)/i, "a minimum of 10 and a maximum of 15 $1")
+      .replace(/\b\d+[–-]\d+ (measurable|success)/i, "10–15 (minimum 10, maximum 15) $1");
+    if (!/10/.test(g.label)) g.label += " (minimum 10, maximum 15)";
+    g.rows = 15; g.need = 10; fs[j] = g; }));
   lightCache.set(ck, [base, out]); return out;
 };
 COURSE.focusFromRD0 = COURSE.focusFrom;
