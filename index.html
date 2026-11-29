@@ -212,6 +212,7 @@ table.tin td{vertical-align:top}
 .field.naQ .lbl{color:#6B3FA0}
 .field.naQ .naNote{font-size:12.5px;font-weight:bold;color:#6B3FA0;background:#F3ECFA;border-radius:7px;padding:6px 10px;align-self:flex-start}
 .tin tr.exRow td{background:#F3ECFA;color:#4B2A75;font-style:italic;padding:8px 6px;font-size:13.5px}
+.fGuide{font-size:13.5px;line-height:1.5;color:#4B2A75;background:#F3ECFA;border-left:5px solid #6B3FA0;border-radius:7px;padding:8px 12px}
 .shotGate{border:2px dashed #C9B6E4;border-radius:9px;padding:10px 12px;color:#4B2A75;background:#FAF6FE;font-size:13.5px}
 .counter{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .counter.ok{color:var(--ok)}
@@ -2427,6 +2428,45 @@ COURSE.grades["10GD"].u = {
 
 /* the strands follow the Game Development workbooks */
 const GD = COURSE.grades["10GD"];
+/* Criterion B (teacher's spec, Nov 2026): 10–15 success criteria, 5 initial storyboards each with a detailed
+   description, peer + client feedback with real evidence and a changes summary, 5 final storyboards, an
+   improvements table and a requirements table. keep:true = not halved by the G10 IT lightening. */
+function GD_B(){
+  const K = f => Object.assign(f, { keep: true });
+  const DEPTH = " (Depth of detail will determine the awarded grade and the clarity of the design.)";
+  const SKQ = "Your sketch must be labelled, colourful, annotated and clear, and show evidence of technical thinking (for example sprite sizes, button positions, the HUD, controls and how the scene links to the next one).";
+  const STORY = [
+    ["Title screen and main menu", "what the player sees, the game title, every button (Play, How to play, Settings), colours and fonts, music, and exactly what happens when each button is pressed"],
+    ["Tutorial / instructions", "how the player learns the controls and the goal, each instruction shown, the keys or touches used, any practice area, and how the player moves on to Level 1"],
+    ["Level 1", "the player sprite and its controls, the HUD (score and lives), obstacles and enemies, how the player scores, how a life is lost, collisions, and how the level is completed"],
+    ["Level 2 (harder than Level 1)", "what makes it harder (speed, more enemies, less time), new obstacles or mechanics, the HUD, scoring and lives, and how the level is won or lost"],
+    ["Win screen and game over screen", "what each screen shows (final score, message, sound), the Play again and Main menu buttons, and where each button takes the player"]
+  ];
+  const EVQ = (who, id) => [
+    K(CH(id + "m", `${who} feedback · How did you collect it? There must be evidence that it happened, not only a write-up.`, ["Audio recording", "Video recording", "Email with a response (your questions and their reply)", "Survey (showing the questions, the answers and the survey link)"])),
+    K({ t:"shots", id:id + "s", label:`${who} feedback · Evidence: screenshots with the date visible (the email and the reply, the survey questions and every answer, or the video recording)`, min:1, when:{ id:id + "m", any:["Video", "Email", "Survey"] } }),
+    K(Object.assign(T(id + "l", `${who} feedback · Link to the recording or the survey. In OneDrive or Forms, set sharing to "Anyone with the link can view" so your teacher can open it.`, 1), { fmt:"url", when:{ id:id + "m", any:["Audio", "Video", "Survey"] } }))
+  ];
+  return [
+    [ K(Object.assign(TB("b1t", "Task 1: Design specification. Write 10 to 15 measurable success criteria (10 is the minimum, 15 is the maximum), each linked to your Criterion A research.", ["Success criterion (specific and measurable)", "Linked to which research? (A.i–A.iv)", "How I will test it"], 15, 10), {
+        example: ["EXAMPLE ONLY (do not copy or reword it): Three heart icons showing the player's lives appear in the top-left corner of every gameplay scene", "A.iii: Game 3 showed that young players read hearts faster than numbers", "Checklist: open every gameplay scene and count the hearts (pass = hearts in 10 of 10 scenes)"],
+        guide: "The <b>purple row is an example only</b>. It shows the level of detail expected. It is <b>not</b> one of your criteria: you cannot use it, copy it or reword it. Write 10 to 15 of your own, each one something you can test with a number or a clear yes / no." })) ],
+    STORY.flatMap(([scene, what], i) => [
+      K(Object.assign(SK("b2s" + (i + 1), `Initial storyboard ${i + 1}: ${scene}. ${SKQ}`), i ? {} : { guide: "You must present <b>5 sketches</b>: one for each storyboard below. Every sketch must be <b>labelled · colourful · annotated · clear</b>, and show <b>technical thinking</b> about the design. Underneath each sketch, describe the scene in detail." })),
+      K(T("b2d" + (i + 1), `Initial storyboard ${i + 1}: describe the scene in detail. Include ${what}.${DEPTH}`, 50)) ]),
+    [ K(RL("b3peer", "Peer feedback from TWO peers (they answer as players, not as friends)", "Question", ["Are all 5 storyboards clearly drawn and easy to understand?", "Is it clear how the player moves and controls the game?", "Is the scoring system shown in every gameplay scene?", "Is the lives / game over system shown in every gameplay scene?", "Do the scenes connect logically?", "Is anything confusing? (give the storyboard number)", "Which storyboard is weakest, and why?", "What ONE improvement would make the biggest difference?"], ["Peer 1", "Peer 2"])),
+      ...EVQ("Peer", "b3p"),
+      K(RL("b3cli", "Client / target audience feedback", "Question", ["Does this look like a game you would want to play? Why?", "Is the purpose of the game clear?", "Does the visual style appeal to you? Is it right for your age?", "Does the scoring seem fair and motivating?", "Does the difficulty seem right?", "What is missing that you expect in this type of game?", "Which storyboard excites you most, and least?", "What ONE thing would you change?"], ["Response"])),
+      ...EVQ("Client", "b3c"),
+      K(Object.assign(TB("b3chg", "Summary · Changes made. For each change (Change 1, Change 2, …) say what the change is, what your initial idea was, the change you made, and the reason the change is needed.", ["Change number", "What the change is", "Initial idea: what it was", "The change made", "Reason the change is needed (and which feedback it came from)"], 8, 4), {
+        example: ["EXAMPLE ONLY: Change 1", "How lives are shown", "Storyboard 3 showed lives as the number 3 in the corner", "Lives are now 3 red hearts, top-left, in every gameplay scene", "Peer 2 and the client said a number is easy to miss while playing; hearts are seen at a glance"] })) ],
+    [ ...STORY.map(([scene], i) => K(Object.assign(SK("b4s" + (i + 1), `Final storyboard ${i + 1}: ${scene} (this reflects initial storyboard ${i + 1}). Show every change clearly: mark each changed part with * and annotate it. Keep it labelled, colourful and clear.`), i ? {} : { guide: "All <b>5 storyboards from strand ii</b> are redrawn here with your changes from strand iii. For every change, the design is shown with the change marked <b>*</b> and annotated. Clarity of design is assessed." }))),
+      K(TB("b4imp", "Improvements table: for each change, explain the improvement and which feedback it came from.", ["Change (from your Changes made table)", "Final storyboard number", "The improvement (what it is and where it shows in the design)", "Which feedback it came from (Peer 1, Peer 2 or the client)"], 8, 4)),
+      K(Object.assign(TB("b4r", "What do you need to build it? List every requirement, with full details.", ["Requirement", "Details (sizes, numbers, colours, controls, sources)"], 12, 8), {
+        example: ["EXAMPLE ONLY: Player sprite", "1 sprite, 48 × 48 px, 4 costumes (walk 1, walk 2, jump, hurt), drawn by me in Piskel and exported as PNG"],
+        guide: "<b>Guide:</b> cover every part of the build, one requirement per row, with details someone else could use. Think about: <b>software and platform</b> (Scratch or MakeCode Arcade, browser) · <b>screen size</b> (for example 480 × 360 px) · <b>sprites</b> (how many, size in px, costumes, who makes them) · <b>backdrops and scenes</b> · <b>sounds and music</b> (where from, how you credit them) · <b>controls</b> (which keys or touches do what) · <b>variables</b> (score, lives, timer) · <b>levels and difficulty</b> (how many, what changes) · <b>fonts and colours</b> · <b>devices for testing</b> · <b>time</b> (lessons needed)." })) ]
+  ];
+}
 const GD_TASKS = {
   A: [
     [ T("a1aud", "Task 1: Who is your target audience? Describe their age, interests, gaming experience and the devices they use. Be specific.", 40),
@@ -2447,22 +2487,7 @@ const GD_TASKS = {
       T("a4g", "My game will be different from existing games because…", 25),
       T("a4brief", "Design brief summary: I am going to design… for… because… It will…", 50) ]
   ],
-  B: [
-    [ TB("b1t", "Task 1: Design specification. Write 4–5 measurable success criteria, each linked to your Criterion A research.", ["Success criterion (specific and measurable)", "Linked to which research? (A.i–A.iv)", "How I will test it"], 10, 8) ],
-    [ SK("b2s1", "Initial storyboard part 1: title screen, main menu and tutorial / instructions"),
-      SK("b2s2", "Initial storyboard part 2: Level 1 and Level 2 (show the score and lives in every gameplay scene)"),
-      SK("b2s3", "Initial storyboard part 3: win screen and game over screen"),
-      T("b2n", "Describe each scene: player actions, scoring, lives, obstacles and how the player moves to the next scene", 60) ],
-    [ TB("b3self", "Self-review: identify 5 specific issues in your initial storyboard", ["Scene #", "Issue (be specific)", "Why it is a problem for the player", "How I will fix it in B.iv"], 5, 5),
-      RL("b3peer", "Peer feedback from TWO peers (they answer as players, not as friends)", "Question", ["Are all scenes clearly drawn and easy to understand?", "Is it clear how the player moves and controls the game?", "Is the scoring system shown in every gameplay scene?", "Is the lives / game over system shown in every gameplay scene?", "Do the scenes connect logically?", "Is anything confusing? (list scene numbers)", "Which scene is weakest, and why?", "What ONE improvement would make the biggest difference?"], ["Peer 1", "Peer 2"]),
-      RL("b3cli", "Client / target audience feedback", "Question", ["Does this look like a game you would want to play? Why?", "Is the purpose of the game clear?", "Does the visual style appeal to you? Is it right for your age?", "Does the scoring seem fair and motivating?", "Does the difficulty seem right?", "What is missing that you expect in this type of game?", "Which scene excites you most, and least?", "What ONE thing would you change?"], ["Response"]),
-      TB("b3spec", "Check your storyboard against your specification (B.i)", ["Success criterion", "Met / Partly / Not met", "Evidence (scene number)"], 10, 8, [null, OPT("Met", "Partly", "Not met"), null]),
-      T("b3sum", "Summary: what must change in your final storyboard? Use your self-review, peer, client and specification findings.", 50) ],
-    [ SK("b4s1", "Final refined storyboard part 1: title, menu and tutorial (mark improved scenes with *)"),
-      SK("b4s2", "Final refined storyboard part 2: levels, win and game over (mark improved scenes with *)"),
-      T("b4n", "Explain each improvement and the feedback it came from", 50),
-      TB("b4r", "What you need to build it", ["Requirement (software, sprites, sounds, assets)", "Details (sizes, colours, controls, number of levels)"], 6, 4) ]
-  ],
+  B: GD_B(),
   C: [
     [ TB("c1t", "Task 1: Scene-by-scene production plan (at least 12 steps). Another student must be able to follow it.", ["Step", "Scene", "Detailed instructions", "Software / tools", "Time"], 14, 12, ["num", null, null, null, null]),
       T("c1tot", "Total time, and how it fits into your lessons", 6) ],
@@ -2494,19 +2519,19 @@ COURSE.focusFrom = function(g, f){ if (g !== "10GD") return COURSE.focusFromGD0(
 
 GD.strands = {
   A: ["Explain and justify the need for your game for a specific target audience", "Identify and prioritise the primary and secondary research you need", "Analyse 2 existing games in your chosen genre", "Develop a detailed design brief that summarises your research"],
-  B: ["Write 4–5 measurable success criteria linked to your research", "Present an initial storyboard: title, menu, tutorial, levels, win and game over", "Critically analyse your storyboard with self, peer and client feedback", "Present a final, refined storyboard that shows your improvements"],
+  B: ["Write 10–15 measurable success criteria linked to your research", "Present 5 initial storyboards (title and menu, tutorial, Level 1, Level 2, win and game over), each described in detail", "Collect peer and client feedback with evidence, and summarise the changes you will make", "Present 5 final storyboards showing every change, an improvements table and what you need to build it"],
   C: ["Write a scene-by-scene production plan another student could follow", "Demonstrate technical skills with 6 annotated build screenshots", "Follow your plan to create a playable game", "Justify the changes you made to your storyboard and plan"],
   D: ["Design and carry out 3 tests, including playtests with your audience", "Evaluate your game against every success criterion", "Explain 3 improvements, each based on test evidence", "Explain the impact of your game if it were released, including ethics"]
 };
 GD.critIntro = {
   A: "In Criterion A you find out who your game is for and why they need it. You plan and prioritise your research, analyse 3 existing games like a game designer, and finish with a design brief that decides what your game will be.",
-  B: "In Criterion B you turn your brief into measurable success criteria, storyboard your whole game, collect self, peer and client feedback, and present a final storyboard that shows your improvements.",
+  B: "In Criterion B you turn your brief into 10 to 15 measurable success criteria, sketch 5 detailed initial storyboards, collect peer and client feedback with real evidence, and present 5 final storyboards that show every improvement and what you need to build your game.",
   C: "In Criterion C you plan your build scene by scene, use your technical skills to make a playable game, prove each stage with annotated screenshots, and justify any changes from your storyboard.",
   D: "In Criterion D you playtest your game, evaluate it against your success criteria, suggest improvements based on evidence, and explain the impact your game could have on real players."
 };
 GD.tips = {
   A: ["A strong answer names the audience precisely (age, interests, experience, device) and proves the need with sourced evidence.", "Each research item says how you will find it and why you need it; High priority items are justified.", "Every strength and weakness has a reason WHY, and the last row says exactly what you will adopt.", "The brief uses game vocabulary and refers back to A.i, A.ii and A.iii."],
-  B: ["Each criterion can be tested with a number or a clear yes/no, and links to your research.", "The storyboard shows the whole player journey, with score and lives in every gameplay scene.", "Feedback is specific (scene numbers) and the summary turns it into an action plan.", "Improved scenes are marked * and every change is explained."],
+  B: ["10 to 15 criteria, each tested with a number or a clear yes/no and linked to your research. The purple example is not yours to use.", "5 sketches, each labelled, colourful, annotated, clear and technical, with a detailed description. Depth of detail decides the grade.", "Evidence of feedback (recording, email reply or survey with its link), and every change given as initial idea vs change made, with the reason.", "All 5 storyboards redrawn with changes marked * and annotated, a table linking each improvement to its feedback, and a detailed requirements list."],
   C: ["Another student could build the scene from your step alone: software, action and time.", "Each screenshot is annotated with the skill, the blocks used and the plan step it matches.", "Plan steps are matched honestly: Yes, Partly or No, with evidence.", "Each change gives the reason and evidence, and says whether it improved the game."],
   D: ["Tests have an expected result you can compare, and at least 2 use real players.", "Every success criterion is judged Met, Partly or Not met with a test number.", "Each improvement links to a test result and explains how to build it.", "Impact covers players, benefits and ethics, not only positives."]
 };
@@ -2515,10 +2540,10 @@ GD.method = {
        { steps: ["List everything you need to know: audience, existing games, mechanics, rules, platform.", "Label each item primary (you collect it) or secondary (already published).", "Say the source or method for each one.", "Rank High, Medium or Low and justify your High items."], starters: ["I need to find out… because…", "I will survey / interview / play…", "This is High priority because…"], senior: "MYP 5: include at least one item about ethics, such as age ratings or in-app purchases." },
        { steps: ["Choose 3 games in your genre that your audience plays.", "Play each one and fill every row of the table with game vocabulary.", "Give a reason WHY for each strength and weakness.", "Compare the games and decide what you will adopt."], starters: ["The core mechanic is…", "A strength is… because…", "A weakness is… because…", "I will adopt… because…"], senior: "MYP 5: judge each game against its audience's needs, not your own taste." },
        { steps: ["Name your game, genre and platform.", "Summarise your audience, research findings and what you learned from existing games.", "List at least 6 features using sprite, HUD, mechanic, collision and platform.", "Say how your game will be different."], starters: ["My game is called…", "My research revealed that…", "From existing games I learned…", "My game will be different because…"], senior: "MYP 5: every feature in the brief should trace back to A.i, A.ii or A.iii." } ],
-  B: [ { steps: ["Turn each brief feature into a criterion with a number or clear test.", "Link each criterion to your research.", "Say how you will test it."], starters: ["The game will… (measurable)", "This comes from my research that…", "I will test it by…"], senior: "MYP 5: include criteria about player experience as well as function." },
-       { steps: ["Draw the title, menu and tutorial scenes.", "Draw at least 2 levels, showing score and lives in every gameplay scene.", "Draw the win and game over scenes.", "Describe each scene: actions, scoring, lives, obstacles, transitions."], starters: ["In this scene the player…", "The score changes when…", "The player loses a life when…"], senior: "MYP 5: show how difficulty increases between levels." },
-       { steps: ["Find 5 specific issues in your own storyboard.", "Collect feedback from 2 peers and 1 client or audience member.", "Check every success criterion: Met, Partly or Not met.", "Summarise what must change in B.iv."], starters: ["Scene … is a problem because…", "Peer 1 said…", "The client wants…", "So in B.iv I will…"], senior: "MYP 5: weigh feedback; explain which you acted on and why." },
-       { steps: ["Redraw the storyboard with your improvements.", "Mark improved scenes with *.", "Explain each improvement and its source.", "List everything you need to build it."], starters: ["Scene …* now… because…", "This responds to feedback from…", "To build it I need…"], senior: "MYP 5: the final storyboard must be detailed enough for someone else to build." } ],
+  B: [ { steps: ["Turn each brief feature into a criterion with a number or clear test.", "Write at least 10 and no more than 15.", "Link each criterion to your research.", "Say how you will test it."], starters: ["The game will… (measurable)", "This comes from my research that…", "I will test it by…"], senior: "MYP 5: include criteria about player experience as well as function." },
+       { steps: ["Sketch 5 storyboards: title and menu, tutorial, Level 1, Level 2, win and game over.", "Label, colour and annotate every sketch, showing technical detail (sizes, HUD, controls, links).", "Under each sketch, describe the scene in detail.", "Remember: depth of detail decides the grade."], starters: ["In this scene the player sees…", "When the player presses…, the game…", "The score changes when…", "The player loses a life when…"], senior: "MYP 5: show how difficulty increases between levels." },
+       { steps: ["Ask 2 peers and your client the questions.", "Collect evidence: a recording (audio or video), an email with the reply, or a survey (questions, answers and the link).", "Upload the evidence or paste the link.", "Fill in Changes made: Change 1, Change 2… initial idea vs change made, and the reason."], starters: ["Peer 1 said…", "The client wants…", "Change 1: my initial idea was… I changed it to… because…"], senior: "MYP 5: weigh the feedback; explain which you acted on and why." },
+       { steps: ["Redraw all 5 storyboards with your changes.", "Mark every changed part with * and annotate it.", "Complete the improvements table: improvement and the feedback it came from.", "List everything you need to build it, using the guide."], starters: ["Storyboard …* now… because…", "This responds to feedback from…", "To build it I need…"], senior: "MYP 5: the final storyboards must be detailed enough for someone else to build." } ],
   C: [ { steps: ["Break the build into at least 12 steps, scene by scene.", "Write exactly what to do in each step.", "Name the software and tools.", "Estimate the time for each step."], starters: ["Step …: In Scratch, …", "This takes … minutes because…"], senior: "MYP 5: order the steps so each one builds on the last." },
        { steps: ["Build your game from the plan.", "Take a screenshot at each of the 6 milestones.", "Annotate each one: skill, blocks or tools, and plan step.", "Tick the technical skills you used."], starters: ["In this screenshot I…", "I used the … block to…", "This matches plan step…"], senior: "MYP 5: show debugging as well as building." },
        { steps: ["Go through your plan step by step.", "Mark each step Yes, Partly or No.", "Point to the screenshot that proves it.", "Explain whether the game works as intended."], starters: ["Step … was followed because…", "Step … only partly because…"], senior: "MYP 5: be honest; partly followed steps are fine if explained." },
@@ -2560,10 +2585,10 @@ COURSE.examples["10GD"] = {
        H(["#", "Research item", "Primary or secondary?", "Source / method", "Why", "Priority"], [["1", "Which items do Grade 3 students sort wrongly?", "Primary", "Sorting check with 25 items", "Decides the items in the game", "High"], ["2", "Which games do they already enjoy?", "Primary", "Survey of 20 students", "Shows mechanics they understand", "High"], ["3", "How long can they focus on one game?", "Primary", "Interview Ms. Lina", "Sets the round length", "High"], ["4", "What are the local recycling rules?", "Secondary", "Municipality recycling guide", "The game must be correct", "Medium"], ["5", "How do existing sorting games work?", "Secondary", "Play 3 games", "Ideas for mechanics", "Medium"]], "The High items come first because the game is useless if it teaches the wrong items or is too long for the class."),
        H(["Feature", "Game 1 (sorting game)", "Game 2 (endless runner)", "Game 3 (catch game)"], [["Core mechanic", "Drag items to bins", "Swipe to dodge", "Move a basket to catch"], ["Scoring", "+1 per correct item", "Distance and coins", "+10 per catch"], ["Lives", "None", "1 life", "3 misses"], ["Strength (why)", "Teaches real rules", "Instant restart keeps players going", "Simple controls for young players"], ["Weakness (why)", "Text-heavy, slow", "Too fast for 8-year-olds", "No learning goal"], ["What I will adopt", "Real bins and items", "Quick restart", "3 lives shown as hearts"]]),
        Pp("<b>Design brief:</b> <i>Recycle Rush</i> is a 2D arcade sorting game for Grade 3 students on iPads. Items fall from a conveyor belt and the player drags each sprite into the right bin before it reaches the end. My research showed 44% of items were sorted wrongly and the class can focus for about 5 minutes. From existing games I will adopt real bins, quick restarts and 3 heart lives in the HUD. Features: a tutorial level, 3 levels that speed up, a score counter, 3 lives, collision detection between items and bins, sound feedback and a win screen with a recycling fact. It is different because it uses pictures, not text, and teaches our school's real bins.") ],
-  B: [ H(["Success criterion", "Linked to", "Test"], [["3 heart icons shown top-left in every gameplay scene", "A.iii (adopt hearts)", "Check every scene"], ["A round lasts 4–6 minutes", "A.ii item 3", "Time 5 players"], ["At least 12 items from the school bins", "A.ii item 1", "Count"], ["7 of 10 players say the tutorial is clear", "A.i (little experience)", "Survey"], ["Speed increases in each level", "A.iv features", "Measure item speed"], ["No reading needed to play", "A.i (young readers)", "Observe 5 players"], ["Correct item +1, wrong bin −1 life", "A.iv", "Functional test"], ["Play again button on the game over screen", "A.iii (quick restart)", "Check"]]),
-       Pp("<b>Initial storyboard (14 scenes):</b> 1 title, 2 menu, 3 tutorial, 4–6 Level 1, 7–9 Level 2, 10–12 Level 3, 13 win, 14 game over. Every gameplay scene shows the score top-right and 3 hearts top-left, with arrows showing where items fall and which bin they go to."),
-       H(["Source", "Feedback", "Action for B.iv"], [["Self-review", "Scene 8 shows lives as a number, not hearts", "Use hearts in every scene"], ["Peer 1", "Scene 11 looks impossible: items fall too close together", "Space the items out"], ["Client (Ms. Lina)", "The game over screen is too abrupt", "Add Play again and a recycling tip"], ["Specification check", "Criterion 6 Partly met: menu uses words", "Replace words with icons"]], "Summary: redesign Scenes 8, 11 and 14 and use icons instead of words."),
-       Pp("<b>Final storyboard:</b> the same 14 scenes, with Scenes 2*, 8*, 11* and 14* improved (marked *). Requirements: Scratch, 12 item sprites drawn in Piskel, 4 bin sprites, 3 backdrops, 2 sound effects, iPad screen 480 × 360.") ],
+  B: [ Pp("<i>The full specification has 10–15 criteria; 8 are shown here.</i>") + H(["Success criterion", "Linked to", "Test"], [["3 heart icons shown top-left in every gameplay scene", "A.iii (adopt hearts)", "Check every scene"], ["A round lasts 4–6 minutes", "A.ii item 3", "Time 5 players"], ["At least 12 items from the school bins", "A.ii item 1", "Count"], ["7 of 10 players say the tutorial is clear", "A.i (little experience)", "Survey"], ["Speed increases in each level", "A.iv features", "Measure item speed"], ["No reading needed to play", "A.i (young readers)", "Observe 5 players"], ["Correct item +1, wrong bin −1 life", "A.iv", "Functional test"], ["Play again button on the game over screen", "A.iii (quick restart)", "Check"]]),
+       Pp("<b>Initial storyboards (5 sketches):</b> 1 title and menu, 2 tutorial, 3 Level 1, 4 Level 2, 5 win and game over. Each sketch is labelled, coloured and annotated: every gameplay scene shows the score top-right and 3 hearts top-left, with arrows showing where items fall and which bin they go to.", "<b>Storyboard 3 description (extract):</b> items fall from a conveyor belt at the top of the 480 × 360 stage at 1 item every 3 seconds. The player drags each 40 × 40 px item sprite into one of 4 bins along the bottom. A correct bin plays a ding and adds 1 to Score; a wrong bin plays a buzz and removes one heart. When Score reaches 10, the screen fades and Level 2 starts."),
+       Pp("<b>Evidence:</b> peer feedback collected with a Microsoft Forms survey (screenshots of the questions and answers, plus the survey link); client feedback recorded as a 4-minute audio interview with Ms. Lina (OneDrive link).") + H(["Change", "What the change is", "Initial idea", "Change made", "Reason"], [["Change 1", "Lives display", "Lives shown as a number", "3 hearts top-left", "Peer 1: numbers are missed while playing"], ["Change 2", "Item spacing in Level 2", "Items fall 1 second apart", "Items fall 2 seconds apart", "Peer 2: it looks impossible"], ["Change 3", "Game over screen", "Only 'Game over' text", "Play again button and a recycling tip", "Client: too abrupt for young players"]]),
+       Pp("<b>Final storyboards:</b> all 5 redrawn; storyboards 3*, 4* and 5* show the changes marked * and annotated.") + H(["Change", "Storyboard", "Improvement", "Feedback"], [["Change 1", "3 and 4", "Hearts top-left in every level", "Peer 1"], ["Change 3", "5", "Play again button and tip", "Client (Ms. Lina)"]]) + H(["Requirement", "Details"], [["Software", "Scratch 3 online, shared with my teacher"], ["Stage", "480 × 360 px, iPad landscape"], ["Item sprites", "12, 40 × 40 px, drawn in Piskel"], ["Bins", "4 sprites, colours matching the school bins"], ["Sounds", "Ding and buzz from the Scratch library"], ["Variables", "Score, Lives (starts at 3), Level"]]) ],
   C: [ H(["Step", "Scene", "Instructions", "Software", "Time"], [["1", "All", "Create a new Scratch project called Recycle Rush; set the stage to 480 × 360", "Scratch", "5 min"], ["2", "1", "Draw the title backdrop and a Play button sprite", "Scratch paint editor", "20 min"], ["3", "4–6", "Import the conveyor backdrop and 4 bin sprites", "Scratch, Piskel", "20 min"], ["4", "4–6", "Make variables Score and Lives; show them as hearts with a costume per value", "Scratch", "25 min"], ["…", "…", "12 steps in total, one per scene or feature", "…", "…"]], "A full plan lists every step; another student must be able to follow it."),
        Pp("Screenshot 1 shows the stage set to 480 × 360 with all sprites imported. Screenshot 4 shows the <i>when this sprite touches Bin</i> collision script with <i>change Score by 1</i>, annotated to say which plan step it matches."),
        H(["Plan step", "Followed?", "Evidence"], [["1–4", "Yes", "Screenshots 1–3"], ["5–8", "Yes", "Screenshots 4–5"], ["9–12", "Partly", "Screenshot 6: Level 3 changed"]]),
@@ -2802,7 +2827,7 @@ const buildTasksIT0 = COURSE.buildTasks; COURSE.buildTasksFull = buildTasksIT0; 
 COURSE.buildTasks = function(c, gd){
   const base = buildTasksIT0(c, gd), k = IT_LIGHT.find(x => COURSE.grades[x] === gd); if (!k) return base;
   const ck = k + c; if (lightCache.has(ck) && lightCache.get(ck)[0] === base) return lightCache.get(ck)[1];
-  const out = base.map(fs => fs.map(f0 => { const f = Object.assign({}, f0); f.label = lightLabel(f.label);
+  const out = base.map(fs => fs.map(f0 => { if (f0.keep) return f0; const f = Object.assign({}, f0); f.label = lightLabel(f.label);
     if (f.t === "text" && f.min > 1) f.min = Math.max(1, Math.ceil(f.min / 2));
     if (f.t === "table" && !f.rowLabels && f.need > 1) f.need = halfN(f.need);
     if (f.t === "table" && f.rowLabels && f.cols.length - 1 >= 3){ const keep = 1 + halfN(f.cols.length - 1); f.cols = f.cols.slice(0, keep); }
@@ -4653,8 +4678,29 @@ function dlTick(){
 }
 setInterval(dlTick, 1000); setTimeout(dlTick, 500);
 /* the pop-up shown whenever a Grade 10 Design student presses a download button */
+/* G10 IT: before any download, the student confirms the work is complete and their own (no AI) */
+function itIntegrity(c, proceed){
+  const bg = document.createElement("div"); bg.className = "kw-pop-bg"; bg.style.zIndex = 9999; bg.style.alignItems = "flex-start"; bg.style.overflow = "auto";
+  bg.innerHTML = `<div class="kw-pop" role="dialog" aria-modal="true" aria-label="Before you download" style="max-width:620px;margin:auto;border-top-color:#DC2B3E">
+    <div class="eyebrow">Before you download${c ? " · Criterion " + esc(c) : ""}</div>
+    <h3 style="font-size:22px;margin:0">Is this your best work, and is it all your own?</h3>
+    <label class="chk" style="align-items:flex-start"><input type="checkbox" id="itI1"> <span>I have checked and clarified everything, and every question is answered to the best of my knowledge.</span></label>
+    <label class="chk" style="align-items:flex-start"><input type="checkbox" id="itI2"> <span>I have not used AI to write or create any of this work.</span></label>
+    <div class="notice warn" style="margin:0"><b>Academic integrity:</b> if any plagiarism is found, or the integrity of your work is in doubt, your grade will be lowered and you will have a discussion with your teacher, with follow-up consequences. Only submit work that is well researched but fully written from the knowledge you gained through your research.</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ok" type="button" id="itGo" disabled>⬇ I confirm · Download</button><button class="btn ghost" type="button" id="itNo">Go back and check my work</button></div></div>`;
+  document.body.appendChild(bg);
+  const a = bg.querySelector("#itI1"), b = bg.querySelector("#itI2"), go = bg.querySelector("#itGo");
+  a.onchange = b.onchange = () => { go.disabled = !(a.checked && b.checked); };
+  const close = () => { document.removeEventListener("keydown", onKey); bg.remove(); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  bg.querySelector("#itNo").onclick = close;
+  go.onclick = () => { if (go.disabled) return; close(); try { logEvent(c || "A", "Integrity declaration confirmed", "Checked all answers; no AI used"); } catch(e){} proceed(); };
+  setTimeout(() => a.focus(), 50);
+}
 function g10Reminder(c, proceed){
-  const u = user(); if (!u || !isG10Des(u.grade)) return proceed();
+  const u = user(); if (u && IT_UNITS.includes(String(u.grade))) return itIntegrity(c, proceed);
+  if (!u || !isG10Des(u.grade)) return proceed();
   const bg = document.createElement("div"); bg.className = "kw-pop-bg"; bg.style.zIndex = 9999; bg.style.alignItems = "flex-start"; bg.style.overflow = "auto";
   const dl = c && G10_DEADLINES[c] ? `<div class="notice warn" style="margin:0"><b>Criterion ${c} deadline: ${dlFull(c)}</b><br><span id="g10Left" style="font-variant-numeric:tabular-nums;font-weight:800;font-size:1.1em">${dlLeftText(G10_DEADLINES[c] - Date.now())}</span></div>` : "";
   bg.innerHTML = `<div class="kw-pop" role="dialog" aria-modal="true" aria-label="Before you download" style="max-width:660px;margin:auto;border-top-color:#DC2B3E">
@@ -5481,6 +5527,7 @@ function ipTrack(p, id, e, before, after){
 function buildField(f, ctx){ const el = buildField0(f, ctx);
   try { const ex = isExField(f); el.classList.add(ex ? "exQ" : f.na ? "naQ" : f.opt ? "optQ" : "mainQ");
     if (f.na){ const l = el.querySelector(".lbl"), n = document.createElement("span"); n.className = "naNote"; n.textContent = f.naNote || "Task to complete: not assessed."; if (l) l.after(n); else el.prepend(n); }
+    if (f.guide){ const l = el.querySelector(".lbl"), n = document.createElement("div"); n.className = "fGuide"; n.innerHTML = f.guide; if (l) l.after(n); else el.prepend(n); }
     if (ex){ const l = el.querySelector(".lbl"), n = document.createElement("span"); n.className = "muted exOpt"; n.style.fontSize = "12.5px"; n.textContent = "Optional exercise: you can skip it and go straight to the task below."; if (l) l.after(n); else el.prepend(n); } } catch(e){}
   return el; }
 function buildField0(f, ctx){
