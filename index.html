@@ -4,7 +4,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
-<script src="/sisd-design-and-computing/sdc.js?v=20261126auto"></script>
+<script src="/sisd-design-and-computing/sdc.js?v=20261130fast"></script>
 <script src="/python-pathways/pp-sync.js?v=20261126auto"></script>
 <script src="keywords.js?v=20261109f"></script>
 <script src="citybuilder.js?v=20261110a"></script>
@@ -3482,12 +3482,17 @@ function parseCSV(text){
   if (cur || row.length){ row.push(cur); rows.push(row); }
   return rows;
 }
+/* 30 Nov 2026: switches are also read from the live sync sheet (window.SDC.fastState), because Google republishes the
+   switches CSV only about every 5 minutes. Both are read at once and the newest admin-signed state wins. */
+let swLoading = false;
 async function loadLive(){
-  const url = settings().controlCsv; if (!url) return;
+  const url = settings().controlCsv; if (!url || swLoading) return; swLoading = true;
+  const fastP = (async () => { try { const f = window.SDC && window.SDC.fastState ? await window.SDC.fastState() : null; return f && await verifyState(f) ? f : null; } catch(e){ return null; } })();
   try {
-    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "cb=" + Date.now());
-    if (!r.ok) return;
-    const rows = parseCSV(await r.text()); let state = null; const reqs = [];
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "cb=" + Date.now(), { cache:"no-store" }).catch(() => null);
+    const fast = await fastP;
+    if (!r || !r.ok){ if (fast) applyLive(fast); return; }
+    const rows = parseCSV(await r.text()); let state = fast; const reqs = [];
     for (let i=1;i<rows.length;i++){
       const cell = rows[i].slice(1).find(v => v && v.trim().startsWith("{")); if (!cell) continue;
       try { const d = JSON.parse(cell);
@@ -3495,9 +3500,13 @@ async function loadLive(){
         else if (d.request && d.request.email && SCHOOL.test(String(d.request.email))) reqs.push({ email:String(d.request.email), name:String(d.request.name||"").slice(0,80), salt:String(d.request.salt||""), hash:String(d.request.hash||""), t:String(d.request.t||"") }); } catch(e){}
     }
     REQUESTS = reqs;
-    if (state){ const next = { unlocks: state.unlocks, teachers: state.teachers || [], declined: state.declined || [], t: state.t };
-      const changed = JSON.stringify(LIVE) !== JSON.stringify(next); LIVE = next; if (changed && !$("#modalRoot .modal")) render(); }
-  } catch(e){ /* offline: keep the baked settings */ }
+    if (state) applyLive(state);
+  } catch(e){ /* offline: keep the baked settings */ } finally { swLoading = false; }
+}
+function applyLive(state){
+  if (LIVE && LIVE.t && String(state.t) < String(LIVE.t)) return;   // never step back to an older setting
+  const next = { unlocks: state.unlocks, teachers: state.teachers || [], declined: state.declined || [], t: state.t };
+  const changed = JSON.stringify(LIVE) !== JSON.stringify(next); LIVE = next; if (changed && !$("#modalRoot .modal")) render();
 }
 async function publishState(next){
   const s = settings(); DB.localState = next; save(); if (s.controlCsv) LIVE = next;
@@ -6889,7 +6898,9 @@ window.addEventListener("pagehide", sendNowLeaving);
 document.addEventListener("focusout", e => { const t = e.target; if (t && /^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName) && syncDirty && !syncBusy && !syncHold) setTimeout(() => { if (syncDirty && !syncBusy && !syncHold) syncNow(); }, 400); }, true);   // finished a box: send it if the last full copy is over a minute old
 document.addEventListener("visibilitychange", () => { if (document.hidden) sendNowLeaving(); });
 if (lang() !== "en") applyLang(lang(), true);
-setInterval(() => { loadLive(); flushQueue(); flushSync(); }, 60000);
+setInterval(() => { flushQueue(); flushSync(); }, 60000);
+  setInterval(loadLive, 30000);   // criteria switches: checked every 30 seconds, and as soon as the student comes back to the tab
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadLive(); });
 window.addEventListener("online", flushQueue);
 })();
 
