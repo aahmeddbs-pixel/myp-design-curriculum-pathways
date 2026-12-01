@@ -4132,7 +4132,7 @@ function stampFields(u, baselineOnly){
   u.sentN = seen; u.sentG = Object.assign({}, u.sentG || {}, { [G]: 1 });
 }
 const SEND_GAP = 60000;   // 26 Nov 2026: one full copy at most every 60 seconds while typing (every 10 seconds, plus one per box, filled "SDC Sync 2" in 8 days); leaving the page still sends straight away
-let lastSendAt = 0;
+let lastSendAt = 0, fullSentThisPage = false;
 async function syncNow(force){
   const u = syncable(), email = session.email; if (!u || syncHold) return;
   if (!force && Date.now() - lastSendAt < SEND_GAP){ syncDirty = true; return; }
@@ -4149,7 +4149,14 @@ async function syncNow(force){
         const small = (url.length > 160000 ? await shrinkData(url, 1100) : null) || url;
         queueRow("I", did + "." + h, ver, await sealText(u.dk, small)); u.syncSent[h] = 1; newImgs.push(h);
       }
-      queueRow("D", did, ver, await sealText(u.dk, JSON.stringify({ v: 2, savedAt: u.savedAt, data })));
+      /* 1 Dec 2026: a full copy of the account went out with every save and filled a sync sheet a day. Now most saves
+         are "light": everything except the student's other units and previous years (progressBy, history), which are
+         sent in full only when they have changed, on the first save after the page opens, and at least every 6 hours. */
+      const restSig = hash(JSON.stringify([data.progressBy || null, data.history || null])).toString(36);
+      const full = force || !fullSentThisPage || u.restSig !== restSig || !u.fullAt || Date.now() - u.fullAt > 6 * 3600000;
+      const body = full ? data : Object.fromEntries(Object.entries(data).filter(([k]) => k !== "progressBy" && k !== "history"));
+      queueRow("D", did, ver, await sealText(u.dk, JSON.stringify(full ? { v: 2, savedAt: u.savedAt, data: body } : { v: 2, savedAt: u.savedAt, data: body, part: 1 })));
+      if (full){ u.restSig = restSig; u.fullAt = Date.now(); fullSentThisPage = true; }
       u.checkVer = ver; u.checkImgs = Array.from(new Set((u.checkImgs || []).concat(newImgs))).slice(-40);
       u.ownVers = (u.ownVers || []).concat(ver).slice(-30);
       u.syncedAt = u.savedAt; save(true);
@@ -4192,11 +4199,14 @@ async function checkSync(){
   syncChecking = true;
   try {
     const did = await dataId(u.dk), ver = u.checkVer, missing = [];
-    const has = async pre => (await gviz(cfg, `select B where B starts with '${pre}' limit 1`, true)).length > 0;
+    // the newest sheet and the one before it: a save made just before the daily change of sheet is not "missing"
+    const recent = Object.assign({}, cfg, { old: (cfg.old || []).slice(0, 1) });
+    const has = async pre => (await gviz(recent, `select B where B starts with '${pre}' limit 1`)).length > 0;
     if (!(await has(`DSS2|D|${did}|${ver}|`))) missing.push("D");
     for (const h of (u.checkImgs || [])) if (!(await has(`DSS2|I|${did}.${h}|`))) missing.push(h);
     if (u.checkVer !== ver) return;   // a newer save went out while checking: check that one next time
-    if (!missing.length){ u.checkVer = ""; u.checkImgs = []; if (u.checkMiss){ u.checkMiss = 0; toast("✓ Your work is saved online again."); } save(true); return; }
+    // saves arrive again: stop sending every row twice (it used to stay on for good after one missed check)
+    if (!missing.length){ u.checkVer = ""; u.checkImgs = []; u.syncBoth = false; if (u.checkMiss){ u.checkMiss = 0; toast("✓ Your work is saved online again."); } save(true); return; }
     u.checkMiss = (u.checkMiss || 0) + 1;
     if (u.checkMiss === 2 || (u.checkMiss > 2 && u.checkMiss % 10 === 0)){   // still not there a minute later: send everything again (then every 5 minutes), both ways from now on
       u.syncBoth = true; u.syncSent = {}; u.syncedAt = 0; u.checkImgs = [];
@@ -4269,8 +4279,17 @@ async function gviz(cfg, tq, newOnly){
 }
 async function openData(cfg, dk){
   const did = await dataId(dk), list = (await pullRows(cfg, "D", did + "|", 80))["D|" + did] || [];
+  // the newest FULL copy (a light save leaves out the other units and previous years); the light saves made after it
+  // are merged in afterwards by pullMerge. A light copy is only used when no full one can be found at all.
+  let obj = null, light = null;
   for (const v of list){
-    let obj; try { obj = JSON.parse(await openText(dk, v.text)); } catch(e){ continue; }
+    let o; try { o = JSON.parse(await openText(dk, v.text)); } catch(e){ continue; }
+    if (!o || !o.data) continue;
+    if (o.part){ if (!light) light = o; continue; }
+    obj = o; break;
+  }
+  obj = obj || light;
+  if (obj){
     const refs = new Set(); JSON.stringify(obj.data).replace(/"IMG:([a-z0-9.]+)"/g, (_, h) => refs.add(h));
     const imgs = {};
     if (refs.size){ const all = await pullRows(cfg, "I", did + ".", 0);
