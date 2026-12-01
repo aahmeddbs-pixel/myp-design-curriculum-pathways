@@ -4367,9 +4367,24 @@ async function fillImages(cfg, dk, u){
   const walk = x => typeof x === "string" && x.startsWith("IMG:") ? (imgs[x.slice(4)] || "") : Array.isArray(x) ? x.map(walk) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y)])) : x;
   u.progress = walk(u.progress); if (u.progressBy) u.progressBy = walk(u.progressBy); u.syncSent = Object.assign({}, u.syncSent || {}, Object.fromEntries(Object.keys(imgs).map(h => [h, 1])));
 }
+/* the newest saved version of this student's work in any sync sheet (newest sheet first, older ones too) */
+async function newestVerAll(cfg, did, recentOnly){
+  const c = recentOnly ? Object.assign({}, cfg, { old: (cfg.old || []).slice(0, 1) }) : cfg;
+  const cells = await gviz(c, `select B where B starts with 'DSS2|D|${did}|' order by A desc limit 1`);
+  let best = 0; cells.forEach(x => { const p = String(x).split("|"); if (p[0] === "DSS2" && p.length >= 7) best = Math.max(best, +p[3] || 0); });
+  return best;
+}
 async function pullMerge(u){
   const cfg = syncCfg(); if (!cfg || !u.dk) return "";
-  let hist = await historyOf(cfg, u.dk, 40, true); if (!hist.length) hist = await historyOf(cfg, u.dk, 40); if (!hist.length) return "";   // the new sheet first (small and quick); the old one if nothing is there yet
+  /* 1 Dec 2026: the sync sheets now fill and are replaced about once a day. Reading only the newest sheet missed work
+     saved on another device into an earlier sheet (e.g. at home last night), as soon as this computer had put any copy
+     into the newest one. Now: the newest saved version anywhere is checked (one small read per sheet), and if it is newer
+     than what the newest sheet holds, or this device has not done a full look yet, every sheet is read. */
+  const did0 = await dataId(u.dk);
+  let hist = await historyOf(cfg, u.dk, 40, true), deep = !hist.length || u.deepV !== 6;
+  if (!deep){ try { deep = (await newestVerAll(cfg, did0)) > (+hist[hist.length - 1].savedAt || 0); } catch(e){ deep = true; } }
+  if (deep){ const all = await historyOf(cfg, u.dk, 300); if (all.length){ hist = all; u.deepV = 6; } }
+  if (!hist.length) return "";
   stampFields(u);   // edits typed here but not sent yet keep their time
   // each saved copy holds the unit it was on (data.grade → data.progress) and its other units (data.progressBy):
   // compare unit with unit, never one unit's work with another's
@@ -6883,8 +6898,9 @@ setInterval(async () => {
   const cfg = syncCfg(); if (!cfg) return;
   liveBusy = true; const em = session.email;
   try {
-    const did = await dataId(u.dk), cells = await gviz(cfg, `select B where B starts with 'DSS2|D|${did}|' order by A desc limit 1`, true);
-    const ver = cells.length ? String(cells[0]).split("|")[3] : "";
+    // the newest sheet and the one before it: a device that hasn't heard of a new sheet yet still saves into the previous one for up to 30 minutes
+    const did = await dataId(u.dk), best = await newestVerAll(cfg, did, true);
+    const ver = best ? String(best) : "";
     if (!ver || ver === u.seenVer || (u.ownVers || []).includes(ver)) return;
     const a = document.activeElement; if (a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName) && String(a.value || "").length && Date.now() - (u.touchedAt || 0) < 60000) return;
     syncHold = true; let r = ""; try { r = await syncIn(u, em, null); } finally { syncHold = false; }
