@@ -3056,6 +3056,7 @@ COURSE.ACCESSFM = [
 ];
 
 </script>
+<script src="excheck.js?v=20261209a"></script>
 <script>
 (function(){
 "use strict";
@@ -5612,7 +5613,8 @@ function buildField(f, ctx){ const el = buildField0(f, ctx);
   try { const ex = isExField(f); el.classList.add(ex ? "exQ" : f.na ? "naQ" : f.opt ? "optQ" : "mainQ");
     if (f.na){ const l = el.querySelector(".lbl"), n = document.createElement("span"); n.className = "naNote"; n.textContent = f.naNote || "Task to complete: not assessed."; if (l) l.after(n); else el.prepend(n); }
     if (f.guide){ const l = el.querySelector(".lbl"), n = document.createElement("div"); n.className = "fGuide"; n.innerHTML = f.guide; if (l) l.after(n); else el.prepend(n); }
-    if (ex){ const l = el.querySelector(".lbl"), n = document.createElement("span"); n.className = "muted exOpt"; n.style.fontSize = "12.5px"; n.textContent = "Optional exercise: you can skip it and go straight to the task below."; if (l) l.after(n); else el.prepend(n); } } catch(e){}
+    if (ex){ const l = el.querySelector(".lbl"), n = document.createElement("span"); n.className = "muted exOpt"; n.style.fontSize = "12.5px"; n.textContent = "Optional exercise: you can skip it and go straight to the task below."; if (l) l.after(n); else el.prepend(n); }
+    if (ex && window.EXC) EXC.attach(el, f, ctx); } catch(e){}   // Grade 10 Design and IT: "Check my answer" feedback on every exercise
   return el; }
 function buildField0(f, ctx){
   const { p, g, sc } = ctx, el = document.createElement("div"); el.className = "field";
