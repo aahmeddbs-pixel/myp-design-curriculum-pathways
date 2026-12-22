@@ -4,8 +4,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
-<script src="/sisd-design-and-computing/sdc.js?v=20261202sync"></script>
-<script src="/python-pathways/pp-sync.js?v=20261202parts"></script>
+<script src="/sisd-design-and-computing/sdc.js?v=20261222sync"></script>
+<script src="/python-pathways/pp-sync.js?v=20261222sync"></script>
 <script src="keywords.js?v=20261109f"></script>
 <script src="citybuilder.js?v=20261110a"></script>
 <script>window.SDC && SDC.require(["design","it"]);</script>
@@ -3709,7 +3709,7 @@ function renderLogin(app){
         } else {
           if (!(await checkPw(pw, u))){
             let ok = false;   // the password may have been reset by the admin: the synced copy knows the new one
-            if (u.role !== "teacher" && syncCfg()){ msg("Checking…", "ok"); try { const A = await deriveAcct(email, pw), dk = await openWrap(syncCfg(), A); if (dk){ Object.assign(u, await hashPw(pw)); u.dk = dk; u.wrapFor = A.lookup; save(true); ok = true; } } catch(err){} }
+            if (u.role !== "teacher" && syncCfg()){ msg("Checking…", "ok"); try { await dirReady(); const A = await deriveAcct(email, pw), dk = await openWrap(syncCfg(), A); if (dk){ Object.assign(u, await hashPw(pw)); u.dk = dk; u.wrapFor = A.lookup; save(true); ok = true; } } catch(err){} }
             if (!ok){ noteFail(email); if (lockLeft(email)) return showLock(email); return msg("That password is not right. If you have forgotten it, ask your teacher to reset it."); }
           }
           clearFails(email); escrowPw(u, email, pw);
@@ -3751,7 +3751,7 @@ function renderLogin(app){
       if (!grade) return msg("Choose your grade."); if (!teacher) return msg("Choose your teacher.");
       const clsList = COURSE.groups[grade].classes || [], cls = clsList.length > 1 ? $("#lClass").value : (clsList[0] ? clsList[0].id : "");
       if (clsList.length > 1 && !cls) return msg("Choose your class.");
-      if (syncCfg()){ let ex = null; try { const id = await emailId(email); ex = (await pullRows(syncCfg(), "E", id + "|", 1))["E|" + id]; } catch(err){} if (ex && SDCG && await SDC.isDeleted(email, name)) ex = null; if (ex) return msg("This email already has an account. Choose <b>Sign in</b>. If you forgot your password, ask your teacher to reset it — your work is kept."); }
+      if (syncCfg()){ let ex = null; try { await dirReady(); const id = await emailId(email); ex = (await pullRows(syncCfg(), "E", id + "|", 1))["E|" + id]; } catch(err){} if (ex && SDCG && await SDC.isDeleted(email, name)) ex = null; if (ex) return msg("This email already has an account. Choose <b>Sign in</b>. If you forgot your password, ask your teacher to reset it — your work is kept."); }
       const rc = await rosterCheck(email, name);
       const g10 = String(grade) === "10" && g10Code();
       if (SDCG && SDCG.mode !== "staff" && !g10){ msg("Checking…", "ok"); let ck = { ok:true }; try { ck = await SDC.canSignUp(email, name, SDCG.course); } catch(err){} if (!ck.ok) return msg(ck.msg); $("#lMsg").innerHTML = ""; }
@@ -3998,6 +3998,8 @@ function syncCfg(){
   [{ id: base.id, gid: base.gid }].concat(base.old).forEach(o => { if (o.id !== d.id && !d.old.some(x => x.id === o.id)) d.old.push(o); });
   return d;
 }
+/* 22 Dec 2026: before any look-up, make sure this computer knows the newest sync sheet */
+async function dirReady(){ try { if (window.SDC && SDC.dirReady) await SDC.dirReady(); } catch(e){} }
 function syncCfgBase(){
   const s = settings(), stale = v => OLD_SYNC_IDS.some(x => String(v || "").includes(x));   // a teacher's saved settings may still hold the old, full links
   const form = stale(s.syncForm) ? CONFIG.syncForm : s.syncForm, link = stale(s.syncSheet) ? CONFIG.syncSheet : s.syncSheet;
@@ -4088,10 +4090,10 @@ function allVersions(cells){
 }
 async function pullRows(cfg, kind, idStart, limit, newOnly){
   const cells = await gviz(cfg, `select B where B starts with 'DSS2|${kind}|${idStart}' order by A desc${limit ? " limit " + limit : ""}`, newOnly);
-  return allVersions(cells);
+  const v = allVersions(cells); if (cells.partial) Object.defineProperty(v, "partial", { value: true }); return v;   // partial: one of the sheets could not be read
 }
 async function openWrap(cfg, A){
-  const list = (await pullRows(cfg, "W", A.lookup + "|", 60))["W|" + A.lookup] || [];
+  const got = await pullRows(cfg, "W", A.lookup + "|", 60), list = got["W|" + A.lookup] || []; openWrap.partial = !!got.partial;
   for (const v of list){ try { const o = JSON.parse(await openText(A.kek, v.text)); if (o && o.dk){
     // an old password stops working once the admin has set a new one (a "revoked" row keyed by the secret data key)
     const did = await dataId(o.dk), rv = (await pullRows(cfg, "R", did + "|", 5))["R|" + did] || [];
@@ -4104,11 +4106,16 @@ async function publishWrap(u, email, A){
   const esc = await escrowSeal(u.dk); if (esc) queueRow("E", await emailId(email), ver, esc);
   u.wrapFor = A.lookup; return ver;
 }
+/* a picture's online name. A picture loaded from the cloud may be a smaller copy of the original: it keeps the original's
+   name (DB.imgAlias), or two devices would each see the other's copy as a new picture and send it back for ever */
+const rawImg = v => hash(v).toString(36) + v.length.toString(36);
+const imgKey = v => { const h = rawImg(v); return (DB.imgAlias || {})[h] || h; };
+function knowImg(url, name){ const h = rawImg(url); if (h !== name) (DB.imgAlias = DB.imgAlias || {})[h] = name; return url; }
 const SYNC_KEYS = ["csLink","csAlt","csAltAt","pwSetAt","uname","codeOk","name","role","group","cls","grade","teacher","created","yearOf","history","viaCS","progress","progressBy","choice","choiceBy","last","rk","reportAdded"];
 function syncPayload(u){
   const imgs = {};
   const walk = v => {
-    if (typeof v === "string" && v.startsWith("data:image")){ const h = hash(v).toString(36) + v.length.toString(36); imgs[h] = v; return "IMG:" + h; }
+    if (typeof v === "string" && v.startsWith("data:image")){ const h = imgKey(v); imgs[h] = v; return "IMG:" + h; }
     if (Array.isArray(v)) return v.map(walk);
     if (v && typeof v === "object"){ const o = {}; for (const k in v) o[k] = walk(v[k]); return o; }
     return v;
@@ -4134,7 +4141,7 @@ function stampFields(u, baselineOnly){
       if (known && !baselineOnly && old[k] !== h) p.fieldAt[id] = now; } }
   u.sentN = seen; u.sentG = Object.assign({}, u.sentG || {}, { [G]: 1 });
 }
-const SEND_GAP = 60000;   // 26 Nov 2026: one full copy at most every 60 seconds while typing (every 10 seconds, plus one per box, filled "SDC Sync 2" in 8 days); leaving the page still sends straight away
+const SEND_GAP = 30000;   // 22 Dec 2026: 30 seconds (was 60), now that saves are light and sheets are replaced by themselves. 26 Nov 2026: one full copy at most every 60 seconds while typing (every 10 seconds, plus one per box, filled "SDC Sync 2" in 8 days); leaving the page still sends straight away
 let lastSendAt = 0, fullSentThisPage = false;
 async function syncNow(force){
   const u = syncable(), email = session.email; if (!u || syncHold) return;
@@ -4192,7 +4199,9 @@ function postOnce(link, cell){
   const f = parseFormLink(link); if (!f) return Promise.resolve(false);
   const p = new URLSearchParams(), z = "-" + Math.floor(Math.random() * 9e18).toString();
   p.append(f.entries[0], cell); p.append("fvv", "1"); p.append("pageHistory", "0"); p.append("fbzx", z); p.append("partialResponse", JSON.stringify([null, null, z]));
-  return fetch(f.action, { method:"POST", mode:"no-cors", body:p }).then(() => true, () => postForm(link, [cell], true));
+  // keepalive: a save already on its way still arrives when the page is closed
+  const body = p.toString(), send = keepalive => fetch(f.action, { method:"POST", mode:"no-cors", body: p, keepalive });
+  return (body.length < 60000 ? send(true).catch(() => send(false)) : send(false)).then(() => true, () => postForm(link, [cell], true));
 }
 let syncChecking = false;
 async function checkSync(){
@@ -4204,7 +4213,8 @@ async function checkSync(){
     const did = await dataId(u.dk), ver = u.checkVer, missing = [];
     // the newest sheet and the one before it: a save made just before the daily change of sheet is not "missing"
     const recent = Object.assign({}, cfg, { old: (cfg.old || []).slice(0, 1) });
-    const has = async pre => (await gviz(recent, `select B where B starts with '${pre}' limit 1`)).length > 0;
+    // every part of a save must have arrived, not just one of them
+    const has = async pre => { const got = await gviz(recent, `select B where B starts with '${pre}' limit 200`); if (got.partial && !got.length) throw new Error("read"); return Object.keys(allVersions(got)).length > 0; };
     if (!(await has(`DSS2|D|${did}|${ver}|`))) missing.push("D");
     for (const h of (u.checkImgs || [])) if (!(await has(`DSS2|I|${did}.${h}|`))) missing.push(h);
     if (u.checkVer !== ver) return;   // a newer save went out while checking: check that one next time
@@ -4274,11 +4284,12 @@ async function syncColumn(cfg, strict){
    which made signing in and catching up with another device slow) */
 async function gviz(cfg, tq, newOnly){
   const out = []; let ok = 0, err = null;
-  const sets = await Promise.all([cfg].concat(newOnly ? [] : (cfg.old || [])).map(c => syncColumn(c).then(x => x.locs.map(l => Object.assign({ c }, l)), e => { err = e; return []; })));
-  const res = await Promise.all([].concat(...sets).map(l => gvizRaw(l.c, tq.replace(/\bselect B where B\b/, `select ${l.col} where ${l.col}`).replace(/order by A\b/, `order by ${l.time}`), l.sheet).then(r => ({ r }), e => ({ e }))));
+  const sets = await Promise.all([cfg].concat(newOnly ? (cfg.old || []).slice(0, 1) : (cfg.old || [])).map(c => syncColumn(c).then(x => x.locs.map(l => Object.assign({ c }, l)), e => { err = e; return []; })));
+  const res = await Promise.all([].concat(...sets).map(l => { const ask = () => gvizRaw(l.c, tq.replace(/\bselect B where\b/, `select ${l.col} where`).replace(/\bB starts with\b/g, `${l.col} starts with`).replace(/order by A\b/, `order by ${l.time}`), l.sheet);
+    return ask().catch(() => new Promise(r => setTimeout(r, 800)).then(ask)).then(r => ({ r }), e => ({ e })); }));   // a sheet that doesn't answer is asked once more
   for (const { r, e } of res){ if (e){ err = e; continue; } ok++; ((r.table && r.table.rows) || []).forEach(row => out.push(((row.c || [])[0] || {}).v || "")); }
   if (!ok && err) throw err;
-  return out;
+  out.partial = !!err; return out;
 }
 async function openData(cfg, dk){
   const did = await dataId(dk), list = (await pullRows(cfg, "D", did + "|", 80))["D|" + did] || [];
@@ -4295,9 +4306,9 @@ async function openData(cfg, dk){
   if (obj){
     const refs = new Set(); JSON.stringify(obj.data).replace(/"IMG:([a-z0-9.]+)"/g, (_, h) => refs.add(h));
     const imgs = {};
-    if (refs.size){ const all = await pullRows(cfg, "I", did + ".", 0);
-      for (const h of refs){ const a = all[`I|${did}.${h}`] || []; for (const x of a){ try { imgs[h] = await openText(dk, x.text); break; } catch(e){} } } }
-    const walk = x => typeof x === "string" && x.startsWith("IMG:") ? (imgs[x.slice(4)] || "") : Array.isArray(x) ? x.map(walk) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y)])) : x;
+    if (refs.size){ const all = await pullRows(cfg, "I", did + ".", 0).catch(() => ({}));   // pictures that can't be read now are fetched again later
+      for (const h of refs){ const a = all[`I|${did}.${h}`] || []; for (const x of a){ try { imgs[h] = knowImg(await openText(dk, x.text), h); break; } catch(e){} } } }
+    const walk = x => typeof x === "string" && x.startsWith("IMG:") ? (imgs[x.slice(4)] || x) : Array.isArray(x) ? x.map(walk) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y)])) : x;
     return { savedAt: obj.savedAt, data: walk(obj.data), sent: Object.fromEntries([...refs].filter(h => imgs[h]).map(h => [h, 1])) };
   }
   return null;
@@ -4312,7 +4323,7 @@ function applyRemote(u, got){
    last week's copy) used to win just by opening the page, and sent its old answers back as the "newest" copy.
    Now each answer box is decided on its own: the cloud's latest value for a box is the latest one that isn't an older
    value sent again, and this device keeps a box only when it holds something new that hasn't reached the cloud yet. */
-const toRefs = v => typeof v === "string" ? (v.startsWith("data:image") ? "IMG:" + hash(v).toString(36) + v.length.toString(36) : v)
+const toRefs = v => typeof v === "string" ? (v.startsWith("data:image") ? "IMG:" + imgKey(v) : v)
   : Array.isArray(v) ? v.map(toRefs) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toRefs(x)])) : v;
 function normV(v){
   v = toRefs(v);
@@ -4322,9 +4333,9 @@ function normV(v){
 }
 const emptyN = n => n === '""' || n === "null" || n === "[]" || n === "{}" || n === "false";
 async function historyOf(cfg, dk, limit, newOnly){
-  const did = await dataId(dk), list = (await pullRows(cfg, "D", did + "|", limit, newOnly))["D|" + did] || [], out = [];
+  const did = await dataId(dk), rows = await pullRows(cfg, "D", did + "|", limit, newOnly), list = rows["D|" + did] || [], out = []; out.partial = !!rows.partial;
   for (const v of list){ try { const o = JSON.parse(await openText(dk, v.text)); if (o && o.data) out.push({ savedAt: +o.savedAt || +v.ver || 0, data: o.data }); } catch(e){} }
-  return out.sort((a, b) => a.savedAt - b.savedAt);
+  return out.sort((a, b) => a.savedAt - b.savedAt);   // sorted in place: keeps "partial"
 }
 function resolveFields(hist){
   // for each box: the value typed most recently = the value that FIRST appeared latest. An older value sent again by a
@@ -4333,6 +4344,7 @@ function resolveFields(hist){
   for (const h of hist){ const P = (h.data && h.data.progress) || {};
     for (const c in P){ const F = (P[c] && P[c].fields) || {}, rc = res[c] = res[c] || {};
       for (const id in F){ const n = normV(F[id]), r = rc[id] = rc[id] || { first:new Map(), val:new Map(), all:new Set() };
+        const fa = +((P[c].fieldAt || {})[id]) || 0; if (fa && fa >= (r.fa || 0)){ r.fa = fa; r.fv = F[id]; }   // the latest recorded change, whichever saved copy holds it
         r.all.add(n); if (!r.first.has(n)){ r.first.set(n, h.savedAt); r.val.set(n, F[id]); } } } }
   for (const c in res) for (const id in res[c]){ const r = res[c][id]; let best = null;
     for (const [n, at] of r.first) if (!best || at >= best[1]) best = [n, at];
@@ -4347,6 +4359,14 @@ function workOf(v){
   if (typeof v === "object") return Object.keys(v).reduce((a, k) => a + (k === "__n" ? 0 : workOf(v[k])), 0);
   return v ? 1 : 0;
 }
+/* pictures blanked by the old fault above: an empty text where an earlier save holds a picture (a student removing one
+   leaves null or a shorter list, never an empty text) gets that picture back */
+function healPics(cv, r){
+  if (!r) return cv; const past = [...r.first].sort((a, b) => b[1] - a[1]).map(([n]) => r.val.get(n)), isRef = x => typeof x === "string" && x.startsWith("IMG:");
+  if (cv === "") return past.find(isRef) || cv;
+  if (Array.isArray(cv) && cv.includes("") && cv.every(x => typeof x === "string")) return cv.map((x, i) => x || (past.find(p => Array.isArray(p) && p.length >= cv.length && isRef(p[i])) || [])[i] || x);
+  return cv;
+}
 /* merge the cloud's history into this device's copy; returns { took, kept, unsure } */
 function mergeInto(u, hist){
   const out = { took:0, kept:0, unsure:0 }; if (!hist.length) return out;
@@ -4356,16 +4376,19 @@ function mergeInto(u, hist){
     const rp = NP[c] || {}; let p = u.progress[c];
     if (!p){ u.progress[c] = p = fixProg(Object.assign(blankProg(), JSON.parse(JSON.stringify(rp)))); p.fields = {}; p.fieldAt = {}; }
     p.fields = p.fields || {}; p.fieldAt = p.fieldAt || {};
-    if (Array.isArray(rp.done)){ p.done = p.done || []; rp.done.forEach((d, i) => { if (d) p.done[i] = true; }); }
-    ["watched"].forEach(k => { if (rp[k]) p[k] = true; });
-    ["seen", "bands"].forEach(k => { if (rp[k] && typeof rp[k] === "object") p[k] = Object.assign({}, rp[k], p[k] || {}); });
-    if (rp.ex && (!p.ex || (rp.ex.points || 0) > (p.ex.points || 0))) p.ex = rp.ex;
+    for (const h of hist){ const q = ((h.data && h.data.progress) || {})[c]; if (!q) continue;   // strands finished on any device count, not only those in the newest copy
+      if (Array.isArray(q.done)){ p.done = p.done || []; q.done.forEach((d, i) => { if (d) p.done[i] = true; }); }
+      if (q.watched) p.watched = true;
+      if (q.ex && (!p.ex || (q.ex.points || 0) > (p.ex.points || 0))) p.ex = q.ex; }
+    ["seen", "bands"].forEach(k => { for (let i = hist.length - 1; i >= 0; i--){ const q = ((hist[i].data && hist[i].data.progress) || {})[c]; if (q && q[k] && typeof q[k] === "object") p[k] = Object.assign({}, q[k], p[k] || {}); } });
     const RF = rp.fields || {}, RA = rp.fieldAt || {}, LA = p.fieldAt;
     for (const id of new Set([...Object.keys(res[c] || {}), ...Object.keys(RF)])){
       const r = (res[c] || {})[id];
       let cv, cat = 0;
-      if (Object.prototype.hasOwnProperty.call(RF, id) && RA[id]){ cv = RF[id]; cat = +RA[id]; }   // the cloud knows when this box was last changed
+      if (r && r.fa){ cv = r.fv; cat = r.fa; }
+      else if (Object.prototype.hasOwnProperty.call(RF, id) && RA[id]){ cv = RF[id]; cat = +RA[id]; }   // the cloud knows when this box was last changed
       else { cv = r ? r.v : RF[id]; if (Object.prototype.hasOwnProperty.call(RF, id) && workOf(RF[id]) > workOf(cv)) cv = RF[id]; }   // older saves: the fuller of the latest and the newest-typed value
+      cv = healPics(cv, r);
       const cn = normV(cv), has = Object.prototype.hasOwnProperty.call(p.fields, id), ln = has ? normV(p.fields[id]) : null, lat = +LA[id] || 0;
       if (ln === cn){ if (cat > lat) LA[id] = cat; continue; }
       let take;
@@ -4373,6 +4396,7 @@ function mergeInto(u, hist){
       else if (emptyN(cn)) take = cat > lat && lat > 0;                                  // the cloud's box is empty: only if it was cleared after this device's edit
       else if (cat && lat){                                                              // both sides know when they were changed
         if (cat > lat) take = !(lat > (u.flushedAt || 0) && workOf(p.fields[id]) > workOf(cv));   // newer edit elsewhere wins, unless this device holds unsent, fuller work
+        else if (cat === lat) take = workOf(cv) > workOf(p.fields[id]) || (workOf(cv) === workOf(p.fields[id]) && cn > ln);   // same time, different text: every device picks the same one
         else take = false;                                                               // this device's edit is the newest
       }
       else take = workOf(cv) > workOf(p.fields[id]) || (workOf(cv) === workOf(p.fields[id]) && !!(r && r.all.has(ln)));   // can't tell which is newer: the most work wins
@@ -4384,17 +4408,31 @@ function mergeInto(u, hist){
 }
 async function fillImages(cfg, dk, u){
   const refs = new Set(); JSON.stringify([u.progress || {}, u.progressBy || {}]).replace(/"IMG:([a-z0-9.]+)"/g, (_, h) => refs.add(h)); if (!refs.size) return;
-  const did = await dataId(dk), all = await pullRows(cfg, "I", did + ".", 0), imgs = {};
-  for (const h of refs){ for (const x of all[`I|${did}.${h}`] || []){ try { imgs[h] = await openText(dk, x.text); break; } catch(e){} } }
-  const walk = x => typeof x === "string" && x.startsWith("IMG:") ? (imgs[x.slice(4)] || "") : Array.isArray(x) ? x.map(walk) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y)])) : x;
-  u.progress = walk(u.progress); if (u.progressBy) u.progressBy = walk(u.progressBy); u.syncSent = Object.assign({}, u.syncSent || {}, Object.fromEntries(Object.keys(imgs).map(h => [h, 1])));
+  const did = await dataId(dk), all = await pullRows(cfg, "I", did + ".", 0).catch(() => ({})), imgs = {};
+  for (const h of refs){ for (const x of all[`I|${did}.${h}`] || []){ try { imgs[h] = knowImg(await openText(dk, x.text), h); break; } catch(e){} } }
+  // filled in place (the open page keeps working on the same record). A picture that can't be read now keeps its name and
+  // is fetched again later: it used to be replaced by an empty box, which was then saved over the picture everywhere
+  const walk = x => { if (!x || typeof x !== "object") return; for (const k of Object.keys(x)){ const y = x[k];
+    if (typeof y === "string"){ if (y.startsWith("IMG:") && imgs[y.slice(4)]) x[k] = imgs[y.slice(4)]; } else walk(y); } };
+  walk(u.progress); walk(u.progressBy); u.syncSent = Object.assign({}, u.syncSent || {}, Object.fromEntries(Object.keys(imgs).map(h => [h, 1])));
+  return Object.keys(imgs).length;
 }
+const picsWaiting = u => JSON.stringify([u.progress || {}, u.progressBy || {}]).includes('"IMG:');
+document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && String(t.getAttribute("src") || "").startsWith("IMG:")){ t.alt = "Picture is still loading from your other device…"; t.style.cssText += ";min-width:120px;min-height:60px"; } }, true);
 /* the newest saved version of this student's work in any sync sheet (newest sheet first, older ones too) */
 async function newestVerAll(cfg, did, recentOnly){
   const c = recentOnly ? Object.assign({}, cfg, { old: (cfg.old || []).slice(0, 1) }) : cfg;
   const cells = await gviz(c, `select B where B starts with 'DSS2|D|${did}|' order by A desc limit 1`);
   let best = 0; cells.forEach(x => { const p = String(x).split("|"); if (p[0] === "DSS2" && p.length >= 7) best = Math.max(best, +p[3] || 0); });
   return best;
+}
+const deepKeyOf = cfg => hash([cfg].concat(cfg.old || []).map(x => x.id).sort().join(",")).toString(36) + "." + (1 + (cfg.old || []).length);
+/* the newest save that came from ANOTHER device (this device's own saves are left out, so they can't hide an earlier one) */
+async function newestOther(cfg, did, u){
+  const own = (u.ownVers || []).slice(-12).map(v => ` and not B starts with 'DSS2|D|${did}|${v}|'`).join("");
+  const cells = await gviz(cfg, `select B where B starts with 'DSS2|D|${did}|'${own} order by A desc limit 1`, true);
+  const seen = new Set((u.seenVers || []).concat(u.ownVers || []));
+  return cells.map(x => String(x).split("|")).filter(p => p[0] === "DSS2" && p.length >= 7).map(p => p[3]).find(v => !seen.has(v)) || "";
 }
 async function pullMerge(u){
   const cfg = syncCfg(); if (!cfg || !u.dk) return "";
@@ -4403,9 +4441,12 @@ async function pullMerge(u){
      into the newest one. Now: the newest saved version anywhere is checked (one small read per sheet), and if it is newer
      than what the newest sheet holds, or this device has not done a full look yet, every sheet is read. */
   const did0 = await dataId(u.dk);
-  let hist = await historyOf(cfg, u.dk, 40, true), deep = !hist.length || u.deepV !== 6;
+  /* 22 Dec 2026: every sheet is read again whenever the list of sheets has grown, and a look only counts as done when
+     every sheet answered (a slow sheet used to be skipped without a word, and its work never looked for again) */
+  const key = deepKeyOf(cfg);
+  let hist = await historyOf(cfg, u.dk, 40, true), deep = !hist.length || u.deepKey !== key;
   if (!deep){ try { deep = (await newestVerAll(cfg, did0)) > (+hist[hist.length - 1].savedAt || 0); } catch(e){ deep = true; } }
-  if (deep){ const all = await historyOf(cfg, u.dk, 300); if (all.length){ hist = all; u.deepV = 6; } }
+  if (deep){ u.deepTry = Date.now(); const all = await historyOf(cfg, u.dk, 300); if (all.length){ hist = all; if (!all.partial) u.deepKey = key; } }
   if (!hist.length) return "";
   stampFields(u);   // edits typed here but not sent yet keep their time
   // each saved copy holds the unit it was on (data.grade → data.progress) and its other units (data.progressBy):
@@ -4429,7 +4470,8 @@ async function pullMerge(u){
   // account details (name, class, teacher…) follow the newest copy; which unit this device is on, and the work itself, never do
   const LOCAL = ["progress", "last", "grade", "group", "progressBy", "choice", "choiceBy"];
   if (newest.savedAt > (u.syncedAt || 0)) SYNC_KEYS.forEach(k => { if (!LOCAL.includes(k) && newest.data[k] !== undefined) u[k] = newest.data[k]; });
-  if (m.took) await fillImages(cfg, u.dk, u);
+  u.seenVers = Array.from(new Set((u.seenVers || []).concat(hist.map(h => String(h.savedAt))))).slice(-600);
+  if (m.took || picsWaiting(u)) await fillImages(cfg, u.dk, u);
   u.role = "student"; u.pulledAt = Date.now(); u.seenVer = String(newest.savedAt || "");
   const changed = normV({ a: u.progress || {}, b: u.progressBy || {} }) !== before;
   if (changed || m.kept){ u.syncSig = ""; u.touchedAt = Date.now(); syncDirty = true; }   // send the merged copy so every device agrees
@@ -4437,6 +4479,7 @@ async function pullMerge(u){
 }
 /* bring this device up to date; returns "restored" when newer work was loaded */
 async function syncIn(u, email, pw){
+  if (u.role !== "teacher") await dirReady();
   const cfg = syncCfg(); if (!cfg || u.role === "teacher") return "";
   let out = "";
   try {
@@ -4445,7 +4488,7 @@ async function syncIn(u, email, pw){
       if (u.wrapV !== 5){ u.wrapFor = ""; u.wrapV = 5; }   // once: check this password still opens the account in the cloud (keys made after 16 Nov 10:44 never reached the full sheet)
       if (!u.dk || u.wrapFor !== A.lookup){
         const dk = await openWrap(cfg, A);
-        if (dk) u.dk = dk; else if (!u.dk){ u.dk = b64e(crypto.getRandomValues(new Uint8Array(32))); u.syncSent = {}; u.syncedAt = 0; }
+        if (dk) u.dk = dk; else if (!u.dk && openWrap.partial) throw new Error("The sync sheet could not be read."); else if (!u.dk){ u.dk = b64e(crypto.getRandomValues(new Uint8Array(32))); u.syncSent = {}; u.syncedAt = 0; }
         if (!dk) await publishWrap(u, email, A); else u.wrapFor = A.lookup;
         if (!dk) { syncDirty = true; }
       }
@@ -4458,14 +4501,16 @@ async function syncIn(u, email, pw){
 }
 /* new device (or changed password): rebuild the account from the synced copy */
 async function restoreAccount(email, pw){
+  await dirReady();
   const cfg = syncCfg(); if (!cfg) return null;
-  const A = await deriveAcct(email, pw), dk = await openWrap(cfg, A); if (!dk) return null;
+  const A = await deriveAcct(email, pw), dk = await openWrap(cfg, A); if (!dk){ if (openWrap.partial) throw new Error("The sync sheet could not be read."); return null; }
   const got = await openData(cfg, dk); if (!got) return null;
   const rec = await hashPw(pw), u = { role: "student", salt: rec.salt, hash: rec.hash, dk, wrapFor: A.lookup, progress: {} };
   applyRemote(u, got); try { await pullMerge(u); } catch(e){} return { u };
 }
 /* admin recovery: give a student a new password that works on every device */
 async function adminReset(email, newPw){
+  await dirReady();
   const cfg = syncCfg(); if (!cfg || !ADMIN_KEYS) throw new Error("Sign in as admin first.");
   const rows = (await pullRows(cfg, "E", (await emailId(email)) + "|", 100))["E|" + await emailId(email)] || [];
   for (const v of rows){
@@ -6914,7 +6959,7 @@ document.addEventListener("visibilitychange", async () => {
   try { if (syncDirty) { syncHold = false; await syncNow(); syncHold = true; } r = await syncIn(u, em, null); } catch(e){} finally { syncHold = false; }
   if (session.email !== em) return; save(true); if (r === "restored"){ toast("Your latest work from another device has been loaded.", 4000); render(); } });
 /* live: when another device saves, bring the work in within about 15 seconds (never while the student is typing here) */
-let liveBusy = false;
+let liveBusy = false; const liveTry = {};
 setInterval(async () => {
   const u = syncable(); if (!u || document.hidden || liveBusy || syncBusy || syncHold || syncDirty || (DB.syncQ || []).length) return;
   if (Date.now() - (u.touchedAt || 0) < 6000) return;
@@ -6922,13 +6967,15 @@ setInterval(async () => {
   liveBusy = true; const em = session.email;
   try {
     // the newest sheet and the one before it: a device that hasn't heard of a new sheet yet still saves into the previous one for up to 30 minutes
-    const did = await dataId(u.dk), best = await newestVerAll(cfg, did, true);
-    const ver = best ? String(best) : "";
-    if (!ver || ver === u.seenVer || (u.ownVers || []).includes(ver)) return;
+    const did = await dataId(u.dk), ver = await newestOther(cfg, did, u);
+    const again = (u.deepKey !== deepKeyOf(cfg) || picsWaiting(u)) && Date.now() - (u.deepTry || 0) > 2 * 60000;   // an earlier look was cut short, or a picture hasn't arrived
+    if (!ver && !again) return; if (again) u.deepTry = Date.now(); const pics = picsWaiting(u);
     const a = document.activeElement; if (a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName) && String(a.value || "").length && Date.now() - (u.touchedAt || 0) < 60000) return;
     syncHold = true; let r = ""; try { r = await syncIn(u, em, null); } finally { syncHold = false; }
-    u.seenVer = ver; if (session.email !== em) return; save(true);
-    if (r === "restored"){ toast("Updated with your latest work from another device.", 3000); render(); }
+    // a save whose parts are still arriving is looked at again (up to 6 times) before it is left alone
+    if (ver && !(u.seenVers || []).includes(ver)){ liveTry[ver] = (liveTry[ver] || 0) + 1; if (liveTry[ver] >= 6) u.seenVers = (u.seenVers || []).concat(ver); }
+    if (session.email !== em) return; save(true);
+    if (r === "restored" || (pics && !picsWaiting(u))){ toast("Updated with your latest work from another device.", 3000); render(); }
   } catch(e){} finally { liveBusy = false; }
 }, 8000);
 /* leaving the page or switching away: send what is waiting straight away */
