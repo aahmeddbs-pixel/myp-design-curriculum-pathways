@@ -5,12 +5,12 @@
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
 <script src="/sisd-design-and-computing/move.js"></script>
-<script src="/sisd-design-and-computing/sdc.js?v=20261231c1"></script>
+<script src="/sisd-design-and-computing/sdc.js?v=20270110a"></script>
 <script src="/sisd-design-and-computing/staff-pw.js?v=20261231a"></script>
-<script src="/python-pathways/pp-sync.js?v=20261231c1"></script>
+<script src="/python-pathways/pp-sync.js?v=20270110a"></script>
 <script src="keywords.js?v=20261109f"></script>
 <script src="citybuilder.js?v=20261110a"></script>
-<script src="/sisd-design-and-computing/avatar.js?v=20261231c1"></script>
+<script src="/sisd-design-and-computing/avatar.js?v=20270110a"></script>
 <script>window.SDC && SDC.require(["design","it"]);</script>
 <title>Design Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3696,6 +3696,7 @@ function renderLogin(app){
           Object.assign(t0, await hashPw(pw)); save(true);
         }
         if (/^\d{4}$/.test(pw) && SDCG && window.PPSync && PPSync.enabled() && (!DB.users[email] || DB.users[email].viaCS)){   // a 4-digit PIN: their Computer Science PIN (Design passwords are 10+ characters)
+          await SDC.clockReady; if (SDC.oldOff()) return msg("Old sign-ins stopped on Sunday 10 January 2027. Sign in with your avatar name and avatar password. No avatar yet? Sign in to Computer Science first to get one.");
           const r = await pinIntoDesign(email, pw, msg); if (r === true) return; if (r) return msg(r);
         }
         let u = DB.users[email];
@@ -3721,6 +3722,7 @@ function renderLogin(app){
             let r = null; try { r = await restoreAccount(email, pw); } catch(err){ return msg("Your saved work could not be reached. Check the internet connection and try again."); }
             if (!r){ noteFail(email); if (lockLeft(email)) return showLock(email); if (asUser) return msg("We could not find an account with that username and password. Check both (the username is your first and last name with no spaces). If you forgot your password, ask your teacher for a temporary one."); return msg("We could not find an account with that email and password. Check both, or choose <b>Sign up</b> if this is your first time. If you forgot your password, ask your teacher to reset it."); }
             clearFails(email);
+            if (!viaAv && !(await oldOK(r.u, email, pw, msg))) return;
             DB.users[email] = u = r.u; session.email = email; DB.session = email; save(true); flushQueue();
             escrowPw(u, email, pw);
             if (!(await sdcAfter(u, email, false))) return;
@@ -3745,7 +3747,10 @@ function renderLogin(app){
         }
         let synced = "";
         if (u.role !== "teacher" && SDCG && window.SDC && SDC.lookup){ try { SDC.lookup(email, u.name).catch(() => {}); } catch(e){} }   // the course check starts now, alongside loading the work (it used to wait until the work had loaded)
+        const early = !viaAv && u.role !== "teacher" && !!u.dk;   // checked before anything is sent, so an old password is never renewed online
+        if (early && !(await oldOK(u, email, pw, msg))) return;
         if (u.role !== "teacher" && syncCfg()){ msg("Loading your latest work…", "ok"); synced = await syncIn(u, email, pw); }
+        if (!early && !viaAv && u.role !== "teacher" && !(await oldOK(u, email, pw, msg))) return;
         session.email = email; DB.session = email; save(true); flushQueue();
         if (u.role !== "teacher"){
           if (!(await sdcAfter(u, email, false))) return;
@@ -6756,7 +6761,7 @@ async function avatarIntoDesign(av, pw, msg){
   try { await SDC.dirReady(); const o = await PPSync.avatarOpen(k, pw); dk = o && o.dk;
     if (o && o.ds){ clearFails(k);
       if ((await PPSync.design.revokedAt(dk)) > o.ver) return "Your teacher has reset your password. Sign in with your email or username and the new password: you can then make a new avatar password.";
-      return await avatarOwn(String(o.ds), dk, av); }
+      const own = await avatarOwn(String(o.ds), dk, av); Avatar.retireOld(av, pw, dk, String(o.ds)); return own; }
     if (dk && SDCG.course !== "design") return "This avatar opens Computer Science and Design. For IT, sign in with your username and password.";
     if (dk) got = await PPSync.pull(dk); } catch(e){ return "Your account could not be reached. Check the internet connection and try again."; }
   if (!dk){ noteFail(k); return "That avatar name and password don't match. Check both, or ask your teacher for help."; }
@@ -6781,6 +6786,13 @@ async function avatarIntoDesign(av, pw, msg){
   Avatar.remember(a.name, av); if ($("#lMsg")) $("#lMsg").innerHTML = "";
   if (await linkIn()) return true;
   return "Your Design account needs linking once: sign in to Design with your usual Design password this time. After that your avatar opens it.";
+}
+/* from 10 January 2027 an email or username and password only open the account to set up an avatar (avatar.js) */
+async function oldOK(u, email, pw, msg){
+  if (!SDCG || SDCG.mode === "staff" || !window.Avatar) return true; await SDC.clockReady; if (!SDC.oldOff()) return true;
+  msg("Checking…", "ok"); let temp = !!window.__tempPw; if (!temp) try { temp = await teacherTemp(email, pw, u); } catch(e){}
+  const r = await Avatar.oldGate({ name:u.name, email, ds:email, dk:u.dk, temp }); if (r.ok) return true;
+  msg(esc(r.msg)); if (r.none) SDC.avatarDialog({ course:SDCG.course, name:u.name, teacher:u.teacher, none:true }); return false;
 }
 /* an avatar made for a Design / IT account: put that account on this computer and give back its sign-in */
 async function avatarOwn(email, dk, av){
