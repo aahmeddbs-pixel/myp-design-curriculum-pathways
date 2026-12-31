@@ -4,6 +4,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
+<script src="/sisd-design-and-computing/move.js"></script>
 <script src="/sisd-design-and-computing/sdc.js?v=20261231av"></script>
 <script src="/sisd-design-and-computing/staff-pw.js?v=20261231a"></script>
 <script src="/python-pathways/pp-sync.js?v=20261231av"></script>
@@ -4456,8 +4457,22 @@ async function newestOther(cfg, did, u){
   const seen = new Set((u.seenVers || []).concat(u.ownVers || []));
   return cells.map(x => String(x).split("|")).filter(p => p[0] === "DSS2" && p.length >= 7).map(p => p[3]).find(v => !seen.has(v)) || "";
 }
+/* 31 Dec 2026: this account was on both the old and the new address on this computer (arrive.html kept the old copy):
+   merge the two answer by answer, once, then send the result online */
+function takeMoved(u){
+  let all; try { all = JSON.parse(localStorage.getItem("sdc_moved_design") || "null"); } catch(e){} if (!all) return;
+  const k = Object.keys(DB.users).find(e => DB.users[e] === u), o = k && all[k]; if (!o || (o.dk && u.dk && o.dk !== u.dk)) return;
+  const G = String(u.grade || ""), unit = g => String(o.grade || "") === g ? (o.progress || {}) : ((o.progressBy || {})[g] || {}), at = o.touchedAt || o.syncedAt || o.flushedAt || 1;
+  mergeInto(u, [{ savedAt: at, data: { progress: unit(G) } }]);
+  new Set([String(o.grade || "")].concat(Object.keys(o.progressBy || {}))).forEach(g => { if (!g || g === G) return; u.progressBy = u.progressBy || {};
+    const box = { progress: JSON.parse(JSON.stringify(u.progressBy[g] || {})), flushedAt: u.flushedAt }; mergeInto(box, [{ savedAt: at, data: { progress: unit(g) } }]); if (Object.keys(box.progress).length) u.progressBy[g] = box.progress; });
+  if (!u.choice && String(o.grade || "") === G && o.choice) u.choice = o.choice;
+  fixUser(u); u.syncSig = ""; u.touchedAt = Date.now(); syncDirty = true; save(true);
+  delete all[k]; try { Object.keys(all).length ? localStorage.setItem("sdc_moved_design", JSON.stringify(all)) : localStorage.removeItem("sdc_moved_design"); } catch(e){}
+}
 async function pullMerge(u){
   const cfg = syncCfg(); if (!cfg || !u.dk) return "";
+  try { takeMoved(u); } catch(e){}
   /* 1 Dec 2026: the sync sheets now fill and are replaced about once a day. Reading only the newest sheet missed work
      saved on another device into an earlier sheet (e.g. at home last night), as soon as this computer had put any copy
      into the newest one. Now: the newest saved version anywhere is checked (one small read per sheet), and if it is newer
