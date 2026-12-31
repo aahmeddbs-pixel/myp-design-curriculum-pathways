@@ -4,11 +4,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
-<script src="/sisd-design-and-computing/sdc.js?v=20261231n"></script>
+<script src="/sisd-design-and-computing/sdc.js?v=20261231av"></script>
 <script src="/sisd-design-and-computing/staff-pw.js?v=20261231a"></script>
-<script src="/python-pathways/pp-sync.js?v=20261222sync"></script>
+<script src="/python-pathways/pp-sync.js?v=20261231av"></script>
 <script src="keywords.js?v=20261109f"></script>
 <script src="citybuilder.js?v=20261110a"></script>
+<script src="/sisd-design-and-computing/avatar.js?v=20261231a"></script>
 <script>window.SDC && SDC.require(["design","it"]);</script>
 <title>Design Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3674,6 +3675,8 @@ function renderLogin(app){
   $("#lf").onsubmit = async e => {
     e.preventDefault();
     const email = $("#lEmail").value.trim().toLowerCase(), pw = $("#lPw").value;
+    if (mode === "in" && window.Avatar && SDCG && SDCG.mode !== "staff" && Avatar.is(email)){   // avatar name + password
+      $("#lGo").disabled = true; try { const r = await avatarIntoDesign(Avatar.name(email), pw, msg); if (r !== true) msg(r); } finally { const b = $("#lGo"); if (b) b.disabled = false; } return; }
     const asUser = mode === "in" && !email.includes("@") && /^[a-z][a-z0-9]{2,40}$/.test(email);   // Grade 10 username
     if (!SCHOOL.test(email) && !asUser) return msg(mode === "in" ? "Type your school email, or your username if you are in Grade 10 (your first and last name, no spaces)." : "Use your full school email address.");
     window.__tempPw = mode === "in" && TEMP_RX.test(pw) ? pw : ""; window.__pwTry = mode === "in" ? pw : "";
@@ -6725,6 +6728,27 @@ async function pinIntoDesign(email, pin, msg){
   $("#lMsg").innerHTML = "";
   if (await linkIn()) return true;
   return "This email has its own Design password on this device. Use that password to sign in.";
+}
+/* avatar name + password (avatar.js): opens the student's Computer Science account, and Design through it */
+async function avatarIntoDesign(av, pw, msg){
+  const k = Avatar.key(av); if (lockLeft(k)) return `Too many wrong tries. Wait ${lockLeft(k)} minute(s), or ask your teacher.`;
+  if (!pw) return "Type your avatar password.";
+  if (SDCG.course !== "design") return "Avatar names open Design and Computer Science. Choose one of those.";
+  msg("Opening your account…", "ok");
+  let dk = null, got = null;
+  try { await SDC.dirReady(); dk = await PPSync.findKey(k, pw); if (dk) got = await PPSync.pull(dk); } catch(e){ return "Your account could not be reached. Check the internet connection and try again."; }
+  if (!dk){ noteFail(k); return "That avatar name and password don't match. Check both, or ask your teacher for help."; }
+  const a = got && got.bundle && got.bundle.acct; if (!a || !a.name) return "Your saved work couldn't be loaded just now. Try again in a minute.";
+  clearFails(k);
+  const email = SCHOOL.test(String(a.email || "")) ? String(a.email).toLowerCase() : SDC.studyPlusOK(a) ? SDC.studyPlusEmail(a) : "";
+  if (!email) return "This avatar isn't set up for Design yet. Ask your teacher.";
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("sdc-cs-design|" + email + "|" + dk)));
+  const cs = { name:a.name, email:a.email || "", grade:String(a.grade || ""), teacher:a.teacher || "" }; if (SDC.studyPlusOK(a)) cs.dk = dk;
+  SDCG.link = { cs, design:{ email, pw:"cs" + [...h].slice(0, 20).map(v => v.toString(16).padStart(2, "0")).join(""), name:a.name, grade:cs.grade, teacher:cs.teacher, created:a.created || Date.now() } };
+  try { SDC.patchGate({ link: SDCG.link }); } catch(e){}
+  Avatar.remember(a.name, av); if ($("#lMsg")) $("#lMsg").innerHTML = "";
+  if (await linkIn()) return true;
+  return "Your Design account needs linking once: sign in to Design with your usual Design password this time. After that your avatar opens it.";
 }
 /* ---------- Computer Science students joining Design ----------
    The first time, their teacher approves it (and sets the grade/class); after that they switch straight in. */
