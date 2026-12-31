@@ -5,6 +5,7 @@
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
 <script src="/sisd-design-and-computing/sdc.js?v=20261222sync"></script>
+<script src="/sisd-design-and-computing/staff-pw.js?v=20261231a"></script>
 <script src="/python-pathways/pp-sync.js?v=20261222sync"></script>
 <script src="keywords.js?v=20261109f"></script>
 <script src="citybuilder.js?v=20261110a"></script>
@@ -3421,7 +3422,7 @@ async function hashPw(pw, saltB64){
   const bits = await crypto.subtle.deriveBits({ name:"PBKDF2", salt, iterations:100000, hash:"SHA-256" }, key, 256);
   return { salt: b64e(salt), hash: b64e(new Uint8Array(bits)) };
 }
-async function checkPw(pw, rec){ if (!rec || !rec.salt) return false; return (await hashPw(pw, rec.salt)).hash === rec.hash; }
+async function checkPw(pw, rec){ if (!rec || !rec.salt) return false; if (rec.it && window.StaffPW) return StaffPW.matches(pw, rec); return (await hashPw(pw, rec.salt)).hash === rec.hash; }
 const COMMON_PW = ["password","passw0rd","12345678","123456789","1234567890","qwertyuiop","iloveyou","sisd2026","sisd2025","design2026","welcome123","abcd1234","letmein123","football123","admin12345"];
 function pwProblem(pw, email){ if (pw.length < 10) return "Your password must be at least 10 characters. A short sentence you can remember works well."; if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return "Your password must include at least one letter and one number.";
   const low = pw.toLowerCase(), local = String(email||"").split("@")[0].toLowerCase();
@@ -3500,7 +3501,7 @@ async function loadLive(){
       const cell = rows[i].slice(1).find(v => v && v.trim().startsWith("{")); if (!cell) continue;
       try { const d = JSON.parse(cell);
         if (d.unlocks){ if (await verifyState(d) && (!state || String(d.t) > String(state.t))) state = d; }   // only admin-signed switch settings are trusted
-        else if (d.request && d.request.email && SCHOOL.test(String(d.request.email))) reqs.push({ email:String(d.request.email), name:String(d.request.name||"").slice(0,80), salt:String(d.request.salt||""), hash:String(d.request.hash||""), t:String(d.request.t||"") }); } catch(e){}
+        else if (d.request && d.request.email && SCHOOL.test(String(d.request.email))) reqs.push({ email:String(d.request.email), name:String(d.request.name||"").slice(0,80), salt:String(d.request.salt||""), hash:String(d.request.hash||""), it:+d.request.it||0, t:String(d.request.t||"") }); } catch(e){}
     }
     REQUESTS = reqs;
     if (state) applyLive(state);
@@ -3578,6 +3579,9 @@ function render(){
   if (!u) return renderLogin(app);
   if (u.role === "teacher" && !session.preview){
     if (!approvedTeacher(session.email)){ session = { email:null, preview:false, back:null }; DB.session = null; save(true); return renderLogin(app); }
+    if (window.StaffPW && !(Date.now() - (u.inAt || 0) < 12 * 3600000)){   // staff sign in again each day, so an expired password can't stay open
+      session = { email:null, preview:false, back:null }; DB.session = null; save(true); renderLogin(app);
+      const m = $("#lMsg"); if (m) m.innerHTML = `<div class="notice warn">Please sign in again. Staff are signed out after 12 hours to keep student work safe.</div>`; return; }
     return renderTeacherHome(app); }
   const own = g => !SDCG || session.preview || isTester() || myUnits(u).includes(g);   // students: own grade and course only
   if ((view.name === "crit" && !own(u.grade)) || (view.name === "intro" && !own(view.g))) view = { name:"home", crit:null, step:0, strand:0 };
@@ -3624,6 +3628,7 @@ function renderLogin(app){
       </form>
     </section></div>`;
   const setRole = r => { role = r; $("#roleSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.r === r)); $("#studentOnly").hidden = r !== "student"; try { unUpd(); } catch(e){}
+    $("#pwRule").textContent = r === "teacher" ? "At least 8 characters, with letters, a capital letter, a number and a symbol. You'll choose a new one every 60 days. Don't use your school email password." : "At least 10 characters, with at least one letter and one number. Don't use your school email password.";
     $("#lGo").textContent = mode === "in" ? "Sign in" : r === "teacher" ? "Request teacher access" : "Create my account";
     $("#lFoot").textContent = r === "teacher" && mode === "up" ? "Teacher accounts are checked by the course admin. You can sign in once your request is approved." : "Your work is saved on this device. Use the same device each lesson, and download your PDF when you finish each criterion."; };
   const setMode = m => { mode = m; $("#tIn").setAttribute("aria-selected", m==="in"); $("#tUp").setAttribute("aria-selected", m==="up");
@@ -3687,6 +3692,19 @@ function renderLogin(app){
           const r = await pinIntoDesign(email, pw, msg); if (r === true) return; if (r) return msg(r);
         }
         let u = DB.users[email];
+        if (window.StaffPW && window.SDC && (!u || u.role === "teacher") && approvedTeacher(email)){
+          msg("Checking…", "ok");
+          let t; try { t = await StaffPW.current(approvedTeacher(email)); } catch(err){ return msg("Your account could not be checked. Check the internet connection and try again."); }
+          if (!(await StaffPW.matches(pw, t))){ noteFail(email); if (lockLeft(email)) return showLock(email); return msg("That password is not right. Use your newest one. If you've forgotten it, ask the super admin for a temporary password."); }
+          clearFails(email);
+          const left = StaffPW.daysLeft(t), due = left <= 0 || !!StaffPW.problem(pw, email);
+          if (due && t.wpriv) return msg(`You need a new password before you can open the teacher tools. <a href="/sisd-design-and-computing/admin.html">Open the Staff dashboard</a>, sign in on the <b>Teacher</b> tab and follow the steps. It takes a minute, then your new password works here too.`, "warn");
+          DB.users[email] = Object.assign({}, u || { created:new Date().toISOString() }, { role:"teacher", name:t.name, salt:t.salt, hash:t.hash, it:t.it, pwAt:+t.pwAt || 0, noKey:!t.wpriv, inAt:Date.now() });
+          session.email = email; DB.session = email; save(true); flushQueue();
+          if (due) toast("Your password needs replacing. Sign in to the Staff dashboard to set that up.", 7000);
+          else if (left <= StaffPW.WARN) toast(`Your password runs out in ${left} day${left === 1 ? "" : "s"}. Change it on the Staff dashboard.`, 7000);
+          return go({ name:"home" });
+        }
         if (!u){
           const t = approvedTeacher(email);
           if (t && await checkPw(pw, t)){ DB.users[email] = { role:"teacher", name:t.name, salt:t.salt, hash:t.hash, created:new Date().toISOString() }; u = DB.users[email]; }
@@ -3734,12 +3752,13 @@ function renderLogin(app){
       const name = $("#lName").value.trim();
       if (DB.users[email] || approvedTeacher(email)) return msg("This email already has an account. Choose <b>Sign in</b>.");
       if (name.split(/\s+/).length < 2) return msg("Enter your first and last name.");
-      const prob = pwProblem(pw, email); if (prob) return msg(prob);
+      const staffUp = role === "teacher" && window.StaffPW;
+      const prob = staffUp ? StaffPW.problem(pw, email) : pwProblem(pw, email); if (prob) return msg(esc(prob));
       if (pw !== $("#lPw2").value) return msg("The two passwords do not match.");
-      const rec = await hashPw(pw);
+      const rec = staffUp ? await StaffPW.hash(pw) : await hashPw(pw);
       if (role === "teacher"){
-        const req = { email, name, salt:rec.salt, hash:rec.hash, t:new Date().toISOString() };
-        DB.users[email] = { role:"teacher", name, salt:rec.salt, hash:rec.hash, created:req.t };
+        const req = { email, name, salt:rec.salt, hash:rec.hash, it:rec.it, t:new Date().toISOString() };
+        DB.users[email] = { role:"teacher", name, salt:rec.salt, hash:rec.hash, it:rec.it, created:req.t };
         DB.pending = (DB.pending||[]).filter(p => p.email !== email).concat([req]); save();
         const s = settings(); if (s.controlForm) postForm(s.controlForm, [JSON.stringify({ request:req })]);
         try { if (window.SDC && SDC.notifyRequest) SDC.notifyRequest({ email, name, where:"Design course" }); } catch(err){}   // emails the super admin straight away
@@ -6263,7 +6282,7 @@ function staffPanel(tab, who="admin"){
   }
   if (tab === "teachers"){
     const after = async r => { const res = await publishState(st); staffPanel("teachers", who); result(res, "#tMsg"); };
-    document.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => { const r = pend.find(p => p.email === b.dataset.ap); st.teachers.push({ email:r.email, name:r.name, salt:r.salt, hash:r.hash }); st.declined = st.declined.filter(e => e !== r.email); after(); });
+    document.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => { const r = pend.find(p => p.email === b.dataset.ap); st.teachers.push(Object.assign({ email:r.email, name:r.name, salt:r.salt, hash:r.hash }, r.it ? { it:r.it, pwAt:Date.parse(r.t) || 0 } : {})); st.declined = st.declined.filter(e => e !== r.email); after(); });
     document.querySelectorAll("[data-de]").forEach(b => b.onclick = () => { st.declined.push(b.dataset.de); after(); });
     document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { st.teachers = st.teachers.filter(t => t.email !== b.dataset.rm); st.declined.push(b.dataset.rm); after(); });
   }
