@@ -4,7 +4,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
-<script src="/sisd-design-and-computing/sdc.js?v=20261222sync"></script>
+<script src="/sisd-design-and-computing/sdc.js?v=20261231b"></script>
 <script src="/sisd-design-and-computing/staff-pw.js?v=20261231a"></script>
 <script src="/python-pathways/pp-sync.js?v=20261222sync"></script>
 <script src="keywords.js?v=20261109f"></script>
@@ -3642,7 +3642,7 @@ function renderLogin(app){
     $("#lEmailLbl").innerHTML = mode === "in" ? "<b>Grades 6–9:</b> your school email · <b>Grade 10:</b> your first and last name, no spaces (e.g. SaraKhan)" : g10 ? "Your SISD email (only to send you a code; it is not saved)" : "School email";
     $("#lEmail").placeholder = mode === "in" ? "firstname.lastname@sisd.ae  or  FirstnameLastname" : "firstname.lastname@sisd.ae";
     const pv = $("#unPrev"), un = window.SDC && SDC.usernameOf ? SDC.usernameOf($("#lName").value) : "";
-    pv.hidden = !g10; pv.innerHTML = g10 ? (un.length >= 3 ? `Your username will be <b class="notranslate" style="font-size:1.1em">${esc(un)}</b> (your first and last name, no spaces). You'll sign in with it, not your email.` : "Grade 10 students sign in with a <b>username</b>: your first and last name with no spaces, for example <b>MikaeelAhmed</b>.") : "";
+    pv.hidden = !g10; pv.innerHTML = g10 ? (un.length >= 3 ? `Your username will be <b class="notranslate" style="font-size:1.1em">${esc(un)}</b> (your first and last name, no spaces). You'll sign in with it, not your email.` : "Grade 10 students sign in with a <b>username</b>: your first and last name with no spaces, for example <b>SaraKhan</b>.") : "";
   }
   $("#lName").addEventListener("input", unUpd);
   $("#tIn").onclick = () => setMode("in"); $("#tUp").onclick = () => setMode("up");
@@ -6626,7 +6626,7 @@ function sbBarLine(u, light){
 }
 function sdcAcct(u, email){ return { viaCode: !!u.codeOk, course: u.course || (SDCG && SDCG.course) || (IT_UNITS.includes(u.grade) ? "it" : "design"), name:u.name, email, grade:u.group || groupOf(u.grade), teacher:u.teacher, level:u.grade, cls:u.cls || "", created:u.created || "", viaCS: !!u.viaCS }; }
 /* ---------- Grade 10: username accounts ----------
-   New Grade 10 students sign in with a username made from their first and last name (MikaeelAhmed). At sign-up they prove
+   New Grade 10 students sign in with a username made from their first and last name (SaraKhan). At sign-up they prove
    it's them with a 6-digit code sent to their SISD email; the email is then forgotten (not saved on the device, online or in
    the teacher log). A teacher can give a temporary password (TEMP-XXXX-XXXX); signing in with it asks for a new one. */
 const TEMP_RX = /^TEMP-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
