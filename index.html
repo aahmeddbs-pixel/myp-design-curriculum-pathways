@@ -4,13 +4,13 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <script>try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){document.documentElement.style.display="none"}</script>
-<script src="/sisd-design-and-computing/sdc.js?v=20261231b"></script>
+<script src="/sisd-design-and-computing/sdc.js?v=20261231n"></script>
 <script src="/sisd-design-and-computing/staff-pw.js?v=20261231a"></script>
 <script src="/python-pathways/pp-sync.js?v=20261222sync"></script>
 <script src="keywords.js?v=20261109f"></script>
 <script src="citybuilder.js?v=20261110a"></script>
 <script>window.SDC && SDC.require(["design","it"]);</script>
-<title>SISD Design Studio</title>
+<title>Design Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: a design-journal workspace — navy masthead, criterion ring, strand tabs on graph paper */
@@ -43,7 +43,7 @@ button{cursor:pointer}
 .mast{background:var(--mast);color:var(--mastfg);position:sticky;top:env(safe-area-inset-top,0px);z-index:9;border-bottom:4px solid var(--red)}
 .mast .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);letter-spacing:.02em;font-size:17px}
-.brand .mk{width:34px;height:34px;border-radius:7px;background:var(--red);display:grid;place-items:center;font-size:13px}
+.brand .mk{padding:8px 10px;white-space:nowrap;border-radius:7px;background:var(--red);display:grid;place-items:center;font-size:13px}
 .brand small{display:block;font-family:var(--f-body);font-weight:normal;font-size:11px;opacity:.75;letter-spacing:.08em;text-transform:uppercase}
 .mast .sp{flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:12px;background:rgba(255,255,255,.12);color:var(--mastfg);border:0}
@@ -271,12 +271,12 @@ ol.guide li{margin-bottom:8px}
 
 <div id="previewBanner" class="preview-banner" hidden>Teacher preview — all criteria are open on this device only. <button class="btn sm sec" id="endPreview">End preview</button></div>
 <header class="mast"><div class="wrap">
-  <div class="brand notranslate"><div class="mk">SISD</div><div>Design Studio<small>IB MYP Design · Digital Design &amp; IT</small></div></div>
+  <div class="brand notranslate"><div>Design Studio<small>IB MYP Design · Digital Design &amp; IT</small></div></div>
   <div class="sp"></div>
   <div id="mastRight" class="row"></div>
 </div></header>
 <main class="wrap" id="app"></main>
-<footer class="wrap">Swiss International Scientific School Dubai · MYP Design · <button id="staffLink">Staff</button></footer>
+<footer class="wrap">MYP Design · <button id="staffLink">Staff</button></footer>
 <div id="modalRoot"></div>
 <div id="gtHost"></div>
 
@@ -371,7 +371,7 @@ const CONFIG = {
 </script>
 <script>
 /* ==========================================================
-   SISD MYP DESIGN STUDIO — COURSE CONTENT (Criteria A & B)
+   MYP DESIGN STUDIO — COURSE CONTENT (Criteria A & B)
    Tokens used in text: {client} {problem} {user} {product} {title}
    ========================================================== */
 const COURSE = {
@@ -2392,7 +2392,7 @@ COURSE.examples = {
 };
 
 /* ======================= GRADE 10 IT — GAME DEVELOPMENT (2026–27) =======================
-   Built from the SISD Game Development workbooks (Criteria A–D). Only Criterion A is switched on to start. */
+   Built from the Game Development workbooks (Criteria A–D). Only Criterion A is switched on to start. */
 COURSE.grades["10GD"] = {
   key: "10GD", myp: 5, label: "G10 IT", subject: "IT", short: "Game Development",
   unit: "Game Development: Designing for Player Experience",
@@ -3258,7 +3258,7 @@ const PHRASES = {
         welcome: n => `Willkommen, ${n}. Lass uns etwas Tolles gestalten.`, unlocked: "Fantastisch! Deine Hauptaufgabe ist jetzt freigeschaltet.", nearly: "Fast geschafft. Ergänze die Teile, die noch fehlen.",
         allDone: "Großartige Arbeit! Alle vier Aspekte sind fertig. Lade deine Arbeit herunter und gib sie ab.", sketch: "Skizze gespeichert. Gute Arbeit.", copy: "Eine Kopie wurde für deine Lehrkraft gespeichert. Großartig!", pdf: "Deine PDF wird heruntergeladen. Gib sie dort ab, wo deine Lehrkraft es möchte." }
 };
-function lang(){ let s = null; try { s = localStorage.getItem("sdc_lang"); } catch(e){} if (LANGS[s]) return s; return LANGS[DB.lang] ? DB.lang : "en"; }   // shared with SISD Design and Computing
+function lang(){ let s = null; try { s = localStorage.getItem("sdc_lang"); } catch(e){} if (LANGS[s]) return s; return LANGS[DB.lang] ? DB.lang : "en"; }   // shared with Design and Computing
 function P(){ return PHRASES[lang()]; }
 function pickOne(a){ return a[Math.floor(Math.random()*a.length)]; }
 /* pick the most natural-sounding voice the device offers */
@@ -3608,7 +3608,7 @@ function renderLogin(app){
       <div class="tabs" role="tablist"><button role="tab" id="tIn" aria-selected="true">Sign in</button><button role="tab" id="tUp" aria-selected="false">Sign up</button></div>
       <form id="lf" class="stack" novalidate>
         <div id="roleRow" class="field" hidden><span class="lbl" style="font-size:13px">I am a</span><div class="seg" id="roleSeg"><button type="button" data-r="student" aria-pressed="true">Student</button><button type="button" data-r="teacher" aria-pressed="false">Teacher</button></div></div>
-        <label class="f"><span id="lEmailLbl">School email</span><input type="text" id="lEmail" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="firstname.lastname@sisd.ae" required></label>
+        <label class="f"><span id="lEmailLbl">School email</span><input type="text" id="lEmail" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Your school email" required></label>
         <div id="upOnly" class="stack" hidden>
           <label class="f">Full name<input type="text" id="lName" autocomplete="name" placeholder="First and last name"></label>
           <div class="notice" id="unPrev" hidden></div>
@@ -3639,8 +3639,8 @@ function renderLogin(app){
     setRole(role); };
   function unUpd(){   // Grade 10 sign-up: a username instead of the email
     const g10 = mode === "up" && role === "student" && String($("#lGrade").value) === "10" && g10Code();
-    $("#lEmailLbl").innerHTML = mode === "in" ? "<b>Grades 6–9:</b> your school email · <b>Grade 10:</b> your first and last name, no spaces (e.g. SaraKhan)" : g10 ? "Your SISD email (only to send you a code; it is not saved)" : "School email";
-    $("#lEmail").placeholder = mode === "in" ? "firstname.lastname@sisd.ae  or  FirstnameLastname" : "firstname.lastname@sisd.ae";
+    $("#lEmailLbl").innerHTML = mode === "in" ? "<b>Grades 6–9:</b> your school email · <b>Grade 10:</b> your first and last name, no spaces (e.g. SaraKhan)" : g10 ? "Your school email (only to send you a code; it is not saved)" : "School email";
+    $("#lEmail").placeholder = mode === "in" ? "School email  or  FirstnameLastname" : "Your school email";
     const pv = $("#unPrev"), un = window.SDC && SDC.usernameOf ? SDC.usernameOf($("#lName").value) : "";
     pv.hidden = !g10; pv.innerHTML = g10 ? (un.length >= 3 ? `Your username will be <b class="notranslate" style="font-size:1.1em">${esc(un)}</b> (your first and last name, no spaces). You'll sign in with it, not your email.` : "Grade 10 students sign in with a <b>username</b>: your first and last name with no spaces, for example <b>SaraKhan</b>.") : "";
   }
@@ -3675,7 +3675,7 @@ function renderLogin(app){
     e.preventDefault();
     const email = $("#lEmail").value.trim().toLowerCase(), pw = $("#lPw").value;
     const asUser = mode === "in" && !email.includes("@") && /^[a-z][a-z0-9]{2,40}$/.test(email);   // Grade 10 username
-    if (!SCHOOL.test(email) && !asUser) return msg(mode === "in" ? "Type your SISD school email, or your username if you are in Grade 10 (your first and last name, no spaces)." : "Use your full SISD school email address, ending in @sisd.ae.");
+    if (!SCHOOL.test(email) && !asUser) return msg(mode === "in" ? "Type your school email, or your username if you are in Grade 10 (your first and last name, no spaces)." : "Use your full school email address.");
     window.__tempPw = mode === "in" && TEMP_RX.test(pw) ? pw : ""; window.__pwTry = mode === "in" ? pw : "";
     $("#lGo").disabled = true;
     try {
@@ -3774,7 +3774,7 @@ function renderLogin(app){
       const rc = await rosterCheck(email, name);
       const g10 = String(grade) === "10" && g10Code();
       if (SDCG && SDCG.mode !== "staff" && !g10){ msg("Checking…", "ok"); let ck = { ok:true }; try { ck = await SDC.canSignUp(email, name, SDCG.course); } catch(err){} if (!ck.ok) return msg(ck.msg); $("#lMsg").innerHTML = ""; }
-      if (!rc.ok) return msg("This email and name are not on the SISD student list. Type your full name exactly as the school has it, with your SISD email. If it still doesn't work, ask your teacher.");
+      if (!rc.ok) return msg("This email and name are not on the student list. Type your full name exactly as the school has it, with your school email. If it still doesn't work, ask your teacher.");
       let key = email, uname = "";
       if (g10){
         const base = SDC.usernameOf(name); if (base.length < 3) return msg("Your name needs at least 3 letters to make a username. Ask your teacher.");
@@ -3788,7 +3788,7 @@ function renderLogin(app){
         $("#lMsg").innerHTML = "";
         const ok = await codeDialog(email, name.split(" ")[0], pick);
         if (ok === true){ key = pick.toLowerCase(); uname = pick; }
-        else if (ok !== "old") return msg("Sign-up isn't finished: your SISD email wasn't confirmed. Press <b>Create my account</b> to try again.", "warn");
+        else if (ok !== "old") return msg("Sign-up isn't finished: your school email wasn't confirmed. Press <b>Create my account</b> to try again.", "warn");
       }
       DB.users[key] = { role:"student", name, uname: uname || undefined, codeOk: !!uname || undefined, group: grade, cls, grade: sdcFirstUnit(grade), course: SDCG && SDCG.mode !== "staff" ? SDCG.course : undefined, teacher, salt:rec.salt, hash:rec.hash, created:new Date().toISOString(), yearOf: schoolYear(), progress:{} };
       const nu = DB.users[key];
@@ -3798,7 +3798,7 @@ function renderLogin(app){
       if (uname) setTimeout(() => toast(`Your username is ${uname}. Use it with your password to sign in on any device.`, 9000), 600);
       if (SDCG && SDCG.mode !== "staff"){
         msg("Checking…", "ok"); let ck = { ok:true }; try { ck = await SDC.confirm(sdcAcct(nu, key), true); } catch(err){}
-        if (!ck.ok){ session = { email:null, preview:false, back:null }; DB.session = null; save(true); SDC.signedOutNotice(ck.msg, ck.verify ? "warn" : "bad"); SDC.leave("blocked"); return; }   // must verify their SISD email first
+        if (!ck.ok){ session = { email:null, preview:false, back:null }; DB.session = null; save(true); SDC.signedOutNotice(ck.msg, ck.verify ? "warn" : "bad"); SDC.leave("blocked"); return; }   // must verify their school email first
       }
       speak(P().welcome(name.split(" ")[0]));
       go({ name:"home" });
@@ -5641,7 +5641,7 @@ function videoBox(el, f, ctx, label){
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="url" class="vlink" style="flex:1;min-width:240px" placeholder="Paste your OneDrive link here (https://…sharepoint.com/…)" value="${esc(v && v.url && ONE.test(v.url) ? v.url : "")}" aria-label="Link to your video in OneDrive">
         <button class="btn" type="button" data-vsave>${v && v.url ? "Update link" : "Submit link"}</button></div>
       <details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:13.5px">How do I get a link from OneDrive?</summary>
-        <ol class="muted" style="font-size:13.5px;margin:6px 0 0;padding-left:20px;line-height:1.55"><li>Save (export) your finished video, then upload it to your <b>school OneDrive</b> folder.</li><li>In OneDrive, click the video's <b>…</b> menu, then <b>Share</b>.</li><li>Choose who can view: <b>People in Swiss International Scientific School Dubai</b>, then <b>Copy link</b>.</li><li>Paste the link in the box above and press <b>Submit link</b>.</li><li>Not sure? Ask your teacher for help.</li></ol></details>
+        <ol class="muted" style="font-size:13.5px;margin:6px 0 0;padding-left:20px;line-height:1.55"><li>Save (export) your finished video, then upload it to your <b>school OneDrive</b> folder.</li><li>In OneDrive, click the video's <b>…</b> menu, then <b>Share</b>.</li><li>Choose who can view: <b>People in your school</b>, then <b>Copy link</b>.</li><li>Paste the link in the box above and press <b>Submit link</b>.</li><li>Not sure? Ask your teacher for help.</li></ol></details>
       <div class="vmsg" style="margin-top:6px">${msg || ""}</div>`;
     const inp = el.querySelector(".vlink"), go = () => {
       const url = inp.value.trim();
@@ -6127,7 +6127,7 @@ function buildPDF(ctx){
   const W = 210, M = 16, NAVY = [27,45,78], RED = [220,43,62], TASK = [20,82,200];   // TASK: main task questions in blue
   let y = 0;
   const bar = () => { doc.setFillColor(...NAVY); doc.rect(0,0,W,22,"F"); doc.setFillColor(...RED); doc.rect(0,22,W,1.6,"F");
-    doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text(`SISD Design Studio · MYP ${gd.subject||"Design"} Year ${gd.myp}`, M, 10);
+    doc.setTextColor(255); doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text(`Design Studio · MYP ${gd.subject||"Design"} Year ${gd.myp}`, M, 10);
     doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.text(`Criterion ${c}: ${cd.name}  ·  ${u.name}  ·  ${uLabel(g)}  ·  ${u.teacher}`, M, 16.5); doc.setTextColor(20); };
   const header = () => { bar(); y = 32; };
   const need = h => { if (y + h > 282){ doc.addPage(); header(); } };
@@ -6174,7 +6174,7 @@ function buildPDF(ctx){
   doc.autoTable({ startY:y, head:[["Band","Descriptor"]], body: COURSE.rubrics[c][Y].map(r=>[clean(r[0]), clean(stripTags(r[1]))]), margin:{left:M,right:M,top:30}, styles:{fontSize:8.5,cellPadding:2}, headStyles:{fillColor:NAVY}, columnStyles:{0:{cellWidth:16}}, theme:"grid", didDrawPage: bar });
   y = doc.lastAutoTable.finalY + 8;
   need(26); para("Teacher mark: ______ / 8        Comment:", 10.5, "bold"); doc.setDrawColor(200); for (let k=0;k<3;k++){ need(8); doc.line(M, y+2, W-M, y+2); y += 8; }
-  const n = doc.getNumberOfPages(); for (let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Page ${i} of ${n}`, W-M, 292, { align:"right" }); doc.text("Swiss International Scientific School Dubai", M, 292); }
+  const n = doc.getNumberOfPages(); for (let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Page ${i} of ${n}`, W-M, 292, { align:"right" }); doc.text("Design and Computing", M, 292); }
   const nm = u.name.replace(/[^a-z0-9]+/gi,"_");
   return saveFile(`${gLabel(g).replace(/\s+/g,"")}_Criterion${c}_${nm}.pdf`, doc.output("blob"), () => doc.save(`${gLabel(g).replace(/\s+/g,"")}_Criterion${c}_${nm}.pdf`));
 }
@@ -6234,7 +6234,7 @@ function staffPanel(tab, who="admin"){
       <p class="muted" style="margin:0;font-size:13px">Feedback Studio is private to your Claude account and uses your Claude usage to write feedback. Student work is never published.</p>`;
   } else if (tab === "roster"){
     const rr = roster();
-    body = `<p style="margin:0">${rr ? `<b>The student list is on: ${rr.h.length} name variants for ${rr.count || "your"} students.</b> Only students on the list can create an account.` : `<b>No student list yet</b>, so any @sisd.ae email can register. Upload your list to switch the check on.`}</p>
+    body = `<p style="margin:0">${rr ? `<b>The student list is on: ${rr.h.length} name variants for ${rr.count || "your"} students.</b> Only students on the list can create an account.` : `<b>No student list yet</b>, so any school email can register. Upload your list to switch the check on.`}</p>
       <p class="muted" style="margin:0;font-size:13px">Upload an Excel (.xlsx) or CSV file with a column for the student's <b>email</b> and their <b>name</b> (one "Name" column, or "First name" and "Last name" columns). A "Grade" column is optional. Names and emails are scrambled on this device before anything is saved, so the list is never readable in the course file.</p>
       <label class="btn sec" style="cursor:pointer;align-self:flex-start">Choose the student list file<input type="file" id="rsFile" accept=".xlsx,.xls,.csv" hidden></label>
       <div id="rsOut"></div>`;
@@ -6251,7 +6251,7 @@ function staffPanel(tab, who="admin"){
     body = `<p class="muted" style="margin:0">Grade 6 students choose a building and Grade 7 students choose a cause. Grade 8 and Grade 10 students are given one of four challenges, chosen from their email, so neighbours rarely have the same task.</p>
       <h3 style="margin-top:8px">Students on this device</h3>
       <p class="muted" style="margin:0;font-size:13px">Passwords are stored scrambled. Only the admin can view a student's password (sign in as admin first): it is recorded when the student signs up, signs in, or has it reset. If a student forgets theirs, view it or reset it here and give them the temporary password. A reset works on every device and their work is kept.</p>
-      <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:220px">Reset a student's password on every device<input type="text" id="rsEmail" placeholder="firstname.lastname@sisd.ae"></label><button class="btn sec" id="rsAny">Reset password</button>${who==="admin"?`<button class="btn ghost" id="rsView">View password</button>`:""}</div>
+      <div class="row" style="align-items:flex-end"><label class="f" style="flex:1;min-width:220px">Reset a student's password on every device<input type="text" id="rsEmail" placeholder="Your school email"></label><button class="btn sec" id="rsAny">Reset password</button>${who==="admin"?`<button class="btn ghost" id="rsView">View password</button>`:""}</div>
       <div class="scroll"><table class="tbl"><tr><th>Name</th><th>Email</th><th>Course</th><th>Challenge</th><th>A</th><th>B</th><th>C</th><th>D</th><th></th></tr>${studs.map(([e,u])=>{ const sc = COURSE.grades[u.grade] ? scenarioFor(e, u.grade) : null; return `<tr><td>${esc(u.name)}</td><td>${esc(e)}</td><td>${esc(classLabel(u) || uLabel(u.grade))}</td><td>${sc?esc(sc.title):"<span class='muted'>not chosen yet</span>"}</td>${["A","B","C","D"].map(c=>`<td>${critProgress(u.progress?.[c])}%</td>`).join("")}<td style="white-space:nowrap"><button class="btn sm sec" data-rs="${esc(e)}">Reset password</button>${who==="admin"?` <button class="btn sm ghost" data-vp="${esc(e)}">View password</button>`:""}</td></tr>`; }).join("") || `<tr><td colspan="9" class="muted">No student accounts on this device.</td></tr>`}</table></div><div id="rsMsg"></div>`;
   } else {
     body = `<ol class="guide">
@@ -6304,8 +6304,8 @@ function staffPanel(tab, who="admin"){
           : `<div class="notice warn">No password recorded yet for ${esc(name || email)}. It is recorded the next time they sign in, or press <b>Reset password</b> to give them a new one now.</div>`;
       } catch(err){ m.innerHTML = `<div class="notice bad">${esc(err.message)}</div>`; } };
     document.querySelectorAll("[data-vp]").forEach(b => b.onclick = () => doView(b.dataset.vp, (DB.users[b.dataset.vp] || {}).name));
-    const vb = $("#rsView"); if (vb) vb.onclick = () => { const e = $("#rsEmail").value.trim().toLowerCase(); if (!SCHOOL.test(e)) return $("#rsMsg").innerHTML = `<div class="notice bad">Type the student's full SISD email.</div>`; doView(e, e); };
-    const rb = $("#rsAny"); if (rb) rb.onclick = () => { const e = $("#rsEmail").value.trim().toLowerCase(); if (!SCHOOL.test(e)) return $("#rsMsg").innerHTML = `<div class="notice bad">Type the student's full SISD email.</div>`; doReset(e, e); };
+    const vb = $("#rsView"); if (vb) vb.onclick = () => { const e = $("#rsEmail").value.trim().toLowerCase(); if (!SCHOOL.test(e)) return $("#rsMsg").innerHTML = `<div class="notice bad">Type the student's full school email.</div>`; doView(e, e); };
+    const rb = $("#rsAny"); if (rb) rb.onclick = () => { const e = $("#rsEmail").value.trim().toLowerCase(); if (!SCHOOL.test(e)) return $("#rsMsg").innerHTML = `<div class="notice bad">Type the student's full school email.</div>`; doReset(e, e); };
   }
   if (tab === "roster"){
     $("#rsFile").onchange = async ev => {
@@ -6326,7 +6326,7 @@ function staffPanel(tab, who="admin"){
           count++; const gr = cg >= 0 ? String(r[cg]||"").replace(/[^0-9a-z]/gi,"") : "";
           for (const v of nameVariants(nm)){ h.push(await sha(salt + "|" + em + "|" + v)); g.push(gr); }
         }
-        if (!count) throw new Error("No rows with an @sisd.ae email and a full name were found.");
+        if (!count) throw new Error("No rows with a school email and a full name were found.");
         DB.teacherSettings = Object.assign({}, DB.teacherSettings || {}, { roster: { salt, h, g, count } }); save();
         out.innerHTML = `<div class="notice ok">${count} students loaded${skipped?` (${skipped} rows skipped because the email or name was missing)`:""}. The check is on for this device. Click <b>Download course file</b> and upload it to GitHub to switch it on for everyone.</div><div class="row" style="margin-top:8px"><button class="btn" id="rsDl">${ICON.dl} Download course file</button></div>`;
         $("#rsDl").onclick = () => downloadCourse(courseState());
@@ -6422,7 +6422,7 @@ $("#staffLink").onclick = openStaff;
 document.addEventListener("keydown", e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a"){ e.preventDefault(); openStaff(); } if (e.key === "Escape") closeModal(); });
 $("#endPreview").onclick = () => { session.preview = false; session.email = session.back || null; session.back = null; go({ name:"home" }); };
 Object.values(DB.users).forEach(u => { if (u.role !== "teacher" && u.grade && !u.group) u.group = groupOf(u.grade); });
-/* ---- SISD Design and Computing: course gate, locked course and grade, House Points activity ---- */
+/* ---- Design and Computing: course gate, locked course and grade, House Points activity ---- */
 var SDCG = window.SDC ? SDC.gate() : null;
 window.SDC_ownLang = true;   // this page runs its own language switch (the masthead menu)
 const IT_UNITS = ["10GD", "10IT", "10HH"];   // the G10 IT course: Game Development, Networks and Harvest Hub
@@ -6627,14 +6627,14 @@ function sbBarLine(u, light){
 function sdcAcct(u, email){ return { viaCode: !!u.codeOk, course: u.course || (SDCG && SDCG.course) || (IT_UNITS.includes(u.grade) ? "it" : "design"), name:u.name, email, grade:u.group || groupOf(u.grade), teacher:u.teacher, level:u.grade, cls:u.cls || "", created:u.created || "", viaCS: !!u.viaCS }; }
 /* ---------- Grade 10: username accounts ----------
    New Grade 10 students sign in with a username made from their first and last name (SaraKhan). At sign-up they prove
-   it's them with a 6-digit code sent to their SISD email; the email is then forgotten (not saved on the device, online or in
+   it's them with a 6-digit code sent to their school email; the email is then forgotten (not saved on the device, online or in
    the teacher log). A teacher can give a temporary password (TEMP-XXXX-XXXX); signing in with it asks for a new one. */
 const TEMP_RX = /^TEMP-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const g10Code = () => !!(window.SDC && SDC.emailCode && SDCG && SDCG.mode !== "staff");
 function codeDialog(email, first, uname){
   return new Promise(resolve => {
     const bg = document.createElement("div"); bg.className = "kw-pop-bg"; bg.style.zIndex = 9999;
-    bg.innerHTML = `<div class="kw-pop" role="dialog" aria-modal="true" aria-label="Confirm your SISD email" style="border-top-color:#1B2D4E">
+    bg.innerHTML = `<div class="kw-pop" role="dialog" aria-modal="true" aria-label="Confirm your school email" style="border-top-color:#1B2D4E">
       <div class="eyebrow">Step 2 of 2 · confirm it's you</div>
       <h3 style="font-size:22px">Check your school email</h3>
       <p style="margin:0" id="cdLead">Sending a 6-digit code to <b>${esc(email)}</b>…</p>
@@ -6645,7 +6645,7 @@ function codeDialog(email, first, uname){
     document.body.appendChild(bg);
     const q = s => bg.querySelector(s), say = (t, k) => q("#cdMsg").innerHTML = t ? `<div class="notice ${k || "bad"}" style="margin:0">${t}</div>` : "";
     const done = v => { bg.remove(); resolve(v); };
-    const WHY = { domain:"That isn't an SISD email address.", soon:"A code was sent less than a minute ago. Check your inbox (and junk folder), or wait a moment and send a new one.", quota:"Too many emails have been sent today. Try again tomorrow, or ask your teacher.", busy:"Lots of students are signing up right now. Wait a minute and press Send a new code.", reach:"The code couldn't be sent. Check the internet connection and press Send a new code.", offline:"You're offline. Connect to the internet and press Send a new code.", error:"Something went wrong sending the code. Press Send a new code." };
+    const WHY = { domain:"That isn't a school email address.", soon:"A code was sent less than a minute ago. Check your inbox (and junk folder), or wait a moment and send a new one.", quota:"Too many emails have been sent today. Try again tomorrow, or ask your teacher.", busy:"Lots of students are signing up right now. Wait a minute and press Send a new code.", reach:"The code couldn't be sent. Check the internet connection and press Send a new code.", offline:"You're offline. Connect to the internet and press Send a new code.", error:"Something went wrong sending the code. Press Send a new code." };
     const send = async () => {
       q("#cdAgain").disabled = true; say(""); q("#cdLead").innerHTML = `Sending a 6-digit code to <b>${esc(email)}</b>…`;
       const r = await SDC.emailCode(email, first);
@@ -6951,7 +6951,7 @@ if (SDCG){
   try { if (SDC.listen) SDC.listen("#pane:not(:has(#player)):not(:has(#dlPdf)):not(:has(#strandCard))", "", "bar"); } catch(e){}   // Read to me only on the steps that explain or set work: example, method, rubric, practice, task
   { const st = document.createElement("style"); st.textContent = ".listen{display:none!important}[data-read]:not(.brief)>*:nth-child(2){padding-right:0!important}.brief[data-read]{padding-right:22px!important}"; document.head.appendChild(st); }   // the page has one Read to me button instead
   { const st = document.createElement("style"); st.textContent = "#mastRight .chip.lang{display:none!important}"; document.head.appendChild(st); }   // one language menu: the one in the platform bar
-  document.title = SDC.course(SDCG.course).name + " · SISD Design and Computing";
+  document.title = SDC.course(SDCG.course).name + " · Design and Computing";
   if (!SDCG.entered){ DB.session = null; save(true); SDC.patchGate({ entered:true }); }   // arriving from the portal: always sign in
 }
 if (DB.session && DB.users[DB.session] && DB.session !== PREVIEW && DB.users[DB.session].hash) session.email = DB.session;
